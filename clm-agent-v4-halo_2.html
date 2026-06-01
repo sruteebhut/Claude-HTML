@@ -1,0 +1,3399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Contract Upload Agent — v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   Halo Design System tokens — extracted from
+   https://www.figma.com/design/o9A3xGhPM9qo7qdX4TBawM
+   "Halo Design System_May'26" library
+   Brand variant: Sirion (teal)
+============================================================ */
+:root {
+  /* Palette — Neutral (cool gray) */
+  --neutral-50:  #F9FAFB;
+  --neutral-100: #F1F1F4;
+  --neutral-200: #DCDFE4;
+  --neutral-300: #B3B9C6;
+  --neutral-400: #8A94A6;
+  --neutral-500: #667085;
+  --neutral-600: #565E73;
+  --neutral-700: #434A60;
+  --neutral-800: #313749;
+  --neutral-900: #212636;
+  --neutral-950: #121621;
+
+  /* Palette — Primary (Sirion teal) — the brand */
+  --primary-50:  #E0F5F7;   /* sirion/subtle */
+  --primary-100: #B3E5EA;   /* sirion/light  */
+  --primary-300: #4DB0B9;
+  --primary-500: #0D7A85;
+  --primary-600: #0D5E68;   /* sirion/main — primary brand */
+  --primary-700: #0A4A52;   /* sirion/hover */
+  --primary-900: #073840;   /* sirion/active */
+
+  /* Status — Success (teal-green) */
+  --success-50:  #F0FDFA;   /* success/subtle */
+  --success-100: #CCFBEF;   /* success/light  */
+  --success-500: #15B79F;   /* success/main   */
+  --success-600: #0E9382;
+  --success-700: #107569;   /* success/strong */
+
+  /* Status — Warning (rich orange-amber) */
+  --warning-50:  #FFFAEA;   /* warning/subtle */
+  --warning-100: #FFF3C6;   /* warning/light  */
+  --warning-500: #FB9C0C;   /* warning/main   */
+  --warning-600: #DE7101;
+  --warning-700: #B84D05;   /* warning/strong */
+
+  /* Status — Error (red) */
+  --error-50:  #FEE4E2;     /* error/light */
+  --error-100: #FFCDC9;     /* error/200 */
+  --error-500: #F04438;     /* error/main */
+  --error-600: #DE3024;     /* error/hover */
+
+  /* Status — Info (cyan) */
+  --info-50:  #ECFDFF;      /* info/subtle */
+  --info-100: #CFF8FE;      /* info/light  */
+  --info-500: #06AED4;      /* info/main   */
+  --info-600: #088AB2;      /* info/hover  */
+
+  /* Surfaces — Halo bg semantic tokens */
+  --surface:   #FFFFFF;     /* bg/canvas, bg/surface */
+  --bg:        #F9FAFB;     /* bg/subtle */
+  --bg-chat:   #F1F1F4;     /* bg/muted  */
+  --bg-canvas: #F9FAFB;     /* bg/subtle */
+
+  /* Borders */
+  --border:        #DCDFE4; /* border/default, border/divider */
+  --border-strong: #B3B9C6; /* border/strong */
+
+  /* Shape — Halo borderRadius scale */
+  --r-sm: 4px;              /* shape/borderRadius/4 */
+  --r-md: 8px;              /* shape/borderRadius/8 — default */
+  --r-lg: 12px;
+  --r-xl: 16px;             /* shape/borderRadius/16 */
+
+  /* Shadows — Halo composed recipes (with neutral-900 tint) */
+  --shadow-xs: 0 1px 2px rgba(33,38,54,.06);
+  --shadow-sm: 0 1px 3px rgba(33,38,54,.08), 0 1px 2px rgba(33,38,54,.06);
+  --shadow-md: 0 4px 8px -2px rgba(33,38,54,.10), 0 2px 4px -2px rgba(33,38,54,.06);
+  --shadow-lg: 0 12px 16px -4px rgba(33,38,54,.08), 0 4px 6px -2px rgba(33,38,54,.03);
+
+  /* Typography — Halo type tokens */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'Roboto Mono', ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  font-family: var(--font-sans);
+  font-size: 14px; line-height: 1.5;
+  color: var(--neutral-900);
+  background: var(--bg);
+  height: 100%; overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================
+   Layout
+============================================================ */
+.app {
+  display: grid;
+  grid-template-columns: 56px 380px 1fr;
+  height: 100vh; width: 100vw;
+}
+
+/* Side nav */
+.nav {
+  background: var(--neutral-900);
+  padding: 16px 0;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.nav .logo {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--primary-500), var(--primary-700));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-weight: 700; font-size: 14px;
+  margin-bottom: 16px;
+}
+.nav-item {
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  color: rgba(255,255,255,.7);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all .15s;
+}
+.nav-item:hover { background: rgba(255,255,255,.08); color: white; }
+.nav-item.active { background: rgba(255,255,255,.14); color: white; }
+
+/* ============================================================
+   Chat panel
+============================================================ */
+.chat {
+  background: var(--bg-chat);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  height: 100vh; overflow: hidden;
+}
+.chat-header {
+  padding: 14px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.agent-header-info {
+  display: flex; align-items: center; gap: 12px;
+  min-width: 0;
+}
+.agent-avatar-sq {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--primary-500), var(--primary-700));
+  display: flex; align-items: center; justify-content: center;
+  color: white;
+  flex-shrink: 0;
+  box-shadow: 0 2px 4px rgba(13,94,104,.30);
+}
+.agent-name {
+  font-size: 14px; font-weight: 600; color: var(--neutral-900);
+  line-height: 1.2;
+}
+.agent-subtitle {
+  font-size: 11.5px; color: var(--neutral-500);
+  margin-top: 2px;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .5; transform: scale(1.4); }
+}
+.chat-header-actions { display: flex; gap: 4px; }
+.icon-btn {
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--neutral-500);
+  transition: all .15s;
+  background: transparent; border: none;
+}
+.icon-btn:hover { background: var(--neutral-100); color: var(--neutral-700); }
+
+.chat-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 16px 24px;
+  scroll-behavior: smooth;
+}
+.chat-body::-webkit-scrollbar { width: 6px; }
+.chat-body::-webkit-scrollbar-thumb { background: var(--neutral-300); border-radius: 3px; }
+
+/* Messages */
+.msg { margin-bottom: 16px; }
+.msg-user { display: flex; justify-content: flex-end; }
+.msg-user-bubble {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  border-radius: 16px 16px 4px 16px;
+  max-width: 85%;
+  font-size: 13.5px;
+  color: var(--neutral-800);
+  box-shadow: var(--shadow-xs);
+}
+.user-attachment {
+  display: flex; align-items: center; gap: 10px;
+  padding: 4px 0;
+}
+.user-att-info { min-width: 0; }
+.user-att-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--neutral-900);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.user-att-meta {
+  font-size: 11px;
+  color: var(--neutral-500);
+  margin-top: 1px;
+}
+
+.msg-agent { display: flex; gap: 10px; align-items: flex-start; }
+.agent-avatar {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary-500), var(--primary-300));
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: white;
+  box-shadow: 0 2px 4px rgba(13,94,104,.3);
+}
+.msg-agent-content { flex: 1; min-width: 0; }
+.msg-text {
+  font-size: 13.5px;
+  color: var(--neutral-800);
+  line-height: 1.55;
+}
+.msg-text strong { color: var(--neutral-900); font-weight: 600; }
+
+/* Task cards (collapsible) */
+.task {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  margin-top: 8px;
+  overflow: hidden;
+  transition: border-color .15s;
+}
+.task:hover { border-color: var(--border-strong); }
+.task-header {
+  padding: 9px 12px;
+  display: flex; align-items: center; gap: 8px;
+  cursor: pointer; user-select: none;
+}
+.task-icon {
+  width: 16px; height: 16px;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.task-icon.done { color: var(--success-600); }
+.task-icon.running { color: var(--primary-600); }
+.task-icon.running svg { animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.task-icon.pending { color: var(--neutral-400); }
+.task-icon.attention { color: var(--warning-600); }
+
+.task-title { flex: 1; font-size: 12.5px; font-weight: 500; color: var(--neutral-800); }
+.task-meta { font-size: 11px; color: var(--neutral-500); font-family: var(--font-mono); }
+.task-chevron {
+  width: 14px; height: 14px;
+  color: var(--neutral-400);
+  transition: transform .2s;
+}
+.task.expanded .task-chevron { transform: rotate(90deg); }
+.task-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height .25s ease;
+}
+.task.expanded .task-body { max-height: 800px; }
+.task-body-inner {
+  padding: 4px 12px 12px 36px;
+  font-size: 12px;
+  color: var(--neutral-600);
+}
+.task-step {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 0;
+  line-height: 1.4;
+}
+.task-step-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--success-500);
+  flex-shrink: 0;
+}
+.task-step.pending .task-step-dot { background: var(--neutral-300); }
+.task-step.running .task-step-dot {
+  background: var(--primary-500);
+  animation: pulse 1.4s infinite;
+}
+.task-step code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--neutral-100);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--neutral-700);
+}
+
+/* === Task card (Claude-style "chain of thought" — subtle, no chrome) ===
+   The task card is the agent's chain of thought belonging to the message
+   directly above it. Visually subtle, aligned to the agent message text
+   (not flush left with the avatar). On expand, sub-steps fan out under a
+   thin vertical guideline. */
+.msg-task {
+  display: block;
+  margin-bottom: 12px;
+  margin-top: -4px;
+  padding-left: 38px;  /* 28px avatar + 10px gap → aligns with agent text */
+}
+.task-v2 {
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  overflow: visible;
+}
+.task-v2.success,
+.task-v2.attention,
+.task-v2.running {
+  border-color: transparent;
+  background: transparent;
+}
+.task-header-v2,
+.task-v2.success .task-header-v2,
+.task-v2.attention .task-header-v2,
+.task-v2.running .task-header-v2 {
+  padding: 0;
+  display: flex; align-items: center; gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  background: transparent;
+}
+.task-header-v2:hover .task-title-v2 { color: var(--neutral-700); }
+.task-status-circle { display: none; }
+.task-title-block {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.task-title-v2 {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--neutral-500);
+  line-height: 1.4;
+  transition: color .15s;
+}
+.task-subtitle {
+  font-size: 11.5px;
+  color: var(--neutral-400);
+  margin-top: 1px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.task-chevron-btn {
+  width: 20px; height: 20px;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--neutral-400);
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: transform .2s, background .15s, color .15s;
+  flex-shrink: 0;
+}
+.task-chevron-btn:hover { background: var(--neutral-100); color: var(--neutral-600); }
+.task-v2:not(.expanded) .task-chevron-btn { transform: rotate(180deg); }
+
+.task-body-v2 {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height .3s ease;
+}
+.task-v2.expanded .task-body-v2 { max-height: 800px; }
+.task-body-inner-v2 {
+  padding: 6px 0 4px 18px;
+  margin-left: 6px;
+  margin-top: 4px;
+  border-left: 1px solid var(--neutral-200);
+}
+.task-step-v2 {
+  display: flex; align-items: center; gap: 10px;
+  padding: 4px 0;
+  font-size: 12.5px;
+  color: var(--neutral-600);
+  line-height: 1.4;
+}
+.task-step-v2 .step-check {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent;
+  border: 1.5px solid var(--neutral-300);
+  margin-top: 0;
+  color: var(--neutral-500);
+}
+.task-step-v2.done .step-check {
+  background: transparent;
+  border-color: var(--neutral-400);
+  color: var(--neutral-500);
+}
+.task-step-v2.running .step-check {
+  background: transparent;
+  border-color: transparent;
+  color: var(--primary-600);
+}
+.task-step-v2.running .step-check svg { animation: spin 1.2s linear infinite; }
+.task-step-v2.pending .step-check {
+  background: transparent;
+  border-color: var(--neutral-200);
+  color: var(--neutral-300);
+}
+.task-step-v2 code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--neutral-100);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--neutral-700);
+}
+.task-step-v2 strong { color: var(--neutral-800); font-weight: 600; }
+
+/* === Skeleton loaders === */
+.skel {
+  background: linear-gradient(90deg, var(--neutral-100) 0%, var(--neutral-200) 50%, var(--neutral-100) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.8s infinite linear;
+  border-radius: 6px;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.skel-line { height: 10px; margin-bottom: 10px; }
+.skel-line.tall { height: 16px; }
+.skel-line.w-90 { width: 90%; }
+.skel-line.w-80 { width: 80%; }
+.skel-line.w-70 { width: 70%; }
+.skel-line.w-60 { width: 60%; }
+.skel-line.w-50 { width: 50%; }
+.skel-line.w-40 { width: 40%; }
+.skel-line.w-30 { width: 30%; }
+
+/* Skeleton stages — these mirror the layout of the upcoming stage */
+.skel-review {
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  gap: 20px;
+  height: 100%;
+}
+.skel-doc-card, .skel-panel-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-xs);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.skel-doc-header, .skel-panel-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--neutral-50);
+  display: flex; gap: 10px; align-items: center;
+}
+.skel-doc-body {
+  flex: 1;
+  padding: 32px 40px;
+  background:
+    radial-gradient(circle at 20px 20px, var(--neutral-100) 1px, transparent 1px) 0 0 / 20px 20px,
+    var(--surface);
+}
+.skel-doc-paper {
+  background: white;
+  padding: 32px 40px;
+  border-radius: 4px;
+  box-shadow: var(--shadow-sm);
+  min-height: 500px;
+}
+.skel-panel-body { padding: 16px; }
+.skel-field {
+  padding: 12px;
+  border-radius: 6px;
+  margin-bottom: 10px;
+  background: var(--neutral-50);
+}
+
+.skel-table-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+.skel-table-row {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--neutral-100);
+  display: grid;
+  grid-template-columns: 30px 90px 1fr 80px 120px 80px 60px;
+  gap: 16px; align-items: center;
+}
+
+.skel-form-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-xs);
+  padding: 20px 24px;
+}
+.skel-form-section { margin-bottom: 28px; }
+.skel-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 24px;
+}
+.skel-form-field { }
+
+.skel-overlay-label {
+  position: absolute;
+  bottom: 24px; left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255,255,255,.96);
+  backdrop-filter: blur(2px);
+  padding: 8px 14px;
+  border-radius: 100px;
+  font-size: 12.5px;
+  color: var(--neutral-700);
+  font-weight: 500;
+  display: inline-flex; align-items: center; gap: 8px;
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border);
+  z-index: 2;
+}
+.skel-overlay-label svg { animation: spin 1.2s linear infinite; color: var(--primary-600); }
+.skel-stage-wrap { position: relative; height: calc(100vh - 110px); }
+
+/* Decision cards (inline HITL) */
+.decision-card {
+  margin-top: 10px;
+  background: linear-gradient(180deg, var(--surface) 0%, var(--neutral-50) 100%);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+.decision-card-header {
+  padding: 10px 12px;
+  background: var(--warning-50);
+  border-bottom: 1px solid var(--warning-100);
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 600;
+  color: var(--warning-600);
+}
+.decision-card-header .grow { flex: 1; }
+.decision-card-header .expand-link {
+  font-size: 11.5px;
+  color: var(--primary-600);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex; align-items: center; gap: 3px;
+  font-weight: 500;
+}
+.decision-card-header .expand-link:hover { text-decoration: underline; }
+.decision-card-body { padding: 12px; }
+
+/* Locked state — user has moved past this step */
+.decision-card.locked {
+  opacity: 0.65;
+  pointer-events: none;
+}
+.decision-card.locked .decision-card-header {
+  background: var(--success-50);
+  border-bottom-color: var(--success-100);
+  color: var(--success-700);
+}
+
+/* Inline dropdowns inside chat decision cards */
+.dd-field {
+  margin-bottom: 14px;
+  position: relative;
+}
+.dd-field-label {
+  font-size: 12px; font-weight: 600;
+  color: var(--neutral-700);
+  margin-bottom: 6px;
+}
+.dd-trigger {
+  display: flex; align-items: center;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font: inherit; font-size: 12.5px;
+  color: var(--neutral-900);
+  text-align: left;
+  gap: 6px;
+  transition: border-color .12s;
+}
+.dd-trigger:hover { border-color: var(--neutral-400); }
+.dd-trigger.open { border-color: var(--primary-600); box-shadow: 0 0 0 3px rgba(13,94,104,.08); }
+.dd-value { flex: 1; min-width: 0; }
+.dd-value.placeholder { color: var(--neutral-400); }
+.dd-chips { flex: 1; display: flex; flex-wrap: wrap; gap: 4px; }
+.dd-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 22px;
+  padding: 0 6px 0 8px;
+  background: var(--primary-50);
+  color: var(--primary-700);
+  border: 1px solid var(--primary-100);
+  border-radius: 100px;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.dd-chip-x {
+  width: 14px; height: 14px;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  color: var(--primary-700);
+}
+.dd-chip-x:hover { color: var(--primary-900); }
+.dd-caret {
+  flex-shrink: 0;
+  color: var(--neutral-500);
+  transition: transform .15s;
+}
+.dd-trigger.open .dd-caret { transform: rotate(180deg); }
+.dd-menu {
+  position: absolute;
+  top: 100%; left: 0; right: 0;
+  margin-top: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-md);
+  z-index: 5;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px;
+}
+.dd-menu.hidden { display: none; }
+.dd-option {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  font-size: 12.5px;
+  color: var(--neutral-800);
+  cursor: pointer;
+}
+.dd-option:hover { background: var(--neutral-50); }
+.dd-option.selected { background: var(--primary-50); color: var(--primary-700); font-weight: 500; }
+.dd-option-check {
+  width: 14px; height: 14px;
+  border: 1.5px solid var(--neutral-300);
+  border-radius: 3px;
+  flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.dd-option.selected .dd-option-check {
+  background: var(--primary-600);
+  border-color: var(--primary-600);
+  color: white;
+}
+
+/* Match candidate cards */
+.cp-match {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-lg);
+  margin-bottom: 8px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: all .15s;
+}
+.cp-match:hover { border-color: var(--primary-600); }
+.cp-match.high-match { border-color: var(--primary-600); }
+.cp-match.selected {
+  border-color: var(--primary-600);
+  background: var(--primary-50);
+}
+.cp-match-info { flex: 1; min-width: 0; }
+.cp-match-name { font-size: 13.5px; font-weight: 700; color: var(--neutral-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+.cp-match-id { font-size: 11.5px; color: var(--neutral-500); font-family: var(--font-mono); line-height: 1.5; }
+.cp-score {
+  font-size: 11px; font-weight: 600;
+  padding: 3px 9px; border-radius: 100px;
+  flex-shrink: 0;
+  align-self: center;
+}
+.cp-score.high { background: var(--success-100); color: var(--success-700); }
+.cp-score.mid  { background: var(--warning-100); color: var(--warning-700); }
+.cp-score.low  { background: var(--neutral-100); color: var(--neutral-600); }
+
+/* Composer v3 — attachment ABOVE textarea, action icons in footer */
+.composer {
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-chat);
+  flex-shrink: 0;
+}
+.composer-box {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  padding: 12px 12px 8px;
+  transition: all .15s;
+}
+.composer-box:focus-within {
+  border-color: var(--primary-500);
+  box-shadow: 0 0 0 3px rgba(13,94,104,.08);
+}
+.composer-attachments-list {
+  display: flex; flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.composer-attachments-list:empty { display: none; }
+.composer-attachment-v2 {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+.pdf-icon-wrap {
+  width: 30px; height: 30px;
+  background: #FEE4E2;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  color: var(--error-500);
+}
+.att-info { flex: 1; min-width: 0; }
+.att-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--neutral-900);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.att-meta {
+  font-size: 11px;
+  color: var(--neutral-500);
+  margin-top: 1px;
+}
+.att-x {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--neutral-500);
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.att-x:hover { background: var(--neutral-100); color: var(--neutral-800); }
+.composer-textarea {
+  border: none; outline: none;
+  background: transparent;
+  font: inherit; font-size: 14px;
+  color: var(--neutral-900);
+  resize: none;
+  width: 100%;
+  min-height: 32px;
+  max-height: 120px;
+  padding: 2px 0;
+  line-height: 1.5;
+  margin-bottom: 4px;
+}
+.composer-textarea::placeholder { color: var(--neutral-400); }
+.composer-footer-v2 {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-top: 4px;
+}
+.composer-footer-left-v2 { display: flex; gap: 2px; }
+.composer-icon-btn {
+  width: 30px; height: 30px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--neutral-500);
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.composer-icon-btn:hover { background: var(--neutral-100); color: var(--neutral-800); }
+.composer-send-v2 {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: var(--primary-600);
+  color: white;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background .15s;
+}
+.composer-send-v2:hover { background: var(--primary-700); }
+.composer-send-v2:disabled { background: var(--neutral-300); cursor: not-allowed; }
+
+/* ============================================================
+   Canvas
+============================================================ */
+.canvas {
+  background: var(--bg-canvas);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  height: 100vh;
+}
+.canvas-header {
+  padding: 12px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.canvas-title { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.canvas-title-text {
+  font-size: 14px; font-weight: 600;
+  color: var(--neutral-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.canvas-title-meta { font-size: 12px; color: var(--neutral-500); font-family: var(--font-mono); flex-shrink: 0; }
+.progress-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px;
+  background: var(--primary-50);
+  color: var(--primary-700);
+  border-radius: 100px;
+  font-size: 11.5px; font-weight: 600;
+  flex-shrink: 0;
+}
+.progress-pill.done { background: var(--success-50); color: var(--success-700); }
+.progress-pill.attention { background: var(--warning-50); color: var(--warning-600); }
+.progress-pill svg { animation: spin 1.6s linear infinite; }
+.progress-pill.done svg, .progress-pill.attention svg { animation: none; }
+.canvas-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font: inherit; font-size: 13px; font-weight: 500;
+  color: var(--neutral-700);
+  cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: all .15s;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--neutral-50); border-color: var(--border-strong); }
+.btn-primary {
+  background: var(--primary-600); color: white;
+  border-color: var(--primary-600);
+}
+.btn-primary:hover { background: var(--primary-700); border-color: var(--primary-700); }
+.btn-ghost { border-color: transparent; }
+.btn-ghost:hover { background: var(--neutral-100); }
+.btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+
+.canvas-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+.canvas-body::-webkit-scrollbar { width: 8px; }
+.canvas-body::-webkit-scrollbar-thumb { background: var(--neutral-300); border-radius: 4px; }
+
+/* Stages */
+.stage { display: none; max-width: 1200px; margin: 0 auto; }
+.stage.active { display: block; animation: fadeIn .3s ease; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   Stage 0: Initial empty
+============================================================ */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  height: calc(100vh - 110px);
+  max-width: 560px;
+  margin: 0 auto;
+  color: var(--neutral-500);
+}
+.empty-illust {
+  width: 72px; height: 72px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--primary-50), var(--primary-100));
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 24px;
+  color: var(--primary-600);
+}
+.empty-state h1 {
+  font-size: 22px; margin: 0 0 8px;
+  color: var(--neutral-900); font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.empty-state p {
+  color: var(--neutral-600);
+  margin: 0 0 28px;
+  max-width: 420px;
+}
+.empty-hint-cta {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  color: var(--neutral-700);
+  font-size: 13px;
+  box-shadow: var(--shadow-xs);
+}
+.empty-hint-cta kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 6px;
+  background: var(--neutral-100);
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  color: var(--neutral-700);
+}
+
+/* ============================================================
+   Stage: Review (document + extracted fields, in sync)
+============================================================ */
+.doc-workspace {
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  gap: 20px;
+  height: 100%;
+}
+.doc-viewer {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+  display: flex; flex-direction: column;
+  min-height: 0;
+}
+.doc-toolbar {
+  padding: 10px 14px;
+  background: var(--neutral-50);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.doc-toolbar-left { display: flex; align-items: center; gap: 8px; color: var(--neutral-700); min-width: 0; }
+.doc-name {
+  font-weight: 500;
+  max-width: 320px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.doc-pages { color: var(--neutral-500); font-family: var(--font-mono); font-size: 11.5px; }
+.doc-toolbar-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.zoom-btn {
+  width: 24px; height: 24px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--neutral-600);
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.zoom-btn:hover { background: var(--neutral-100); }
+
+.doc-page {
+  padding: 24px 32px;
+  overflow-y: auto;
+  flex: 1;
+  background:
+    radial-gradient(circle at 20px 20px, var(--neutral-100) 1px, transparent 1px) 0 0 / 20px 20px,
+    var(--surface);
+  scroll-behavior: smooth;
+}
+.doc-page::-webkit-scrollbar { width: 8px; }
+.doc-page::-webkit-scrollbar-thumb { background: var(--neutral-300); border-radius: 4px; }
+.doc-page-content {
+  background: white;
+  padding: 32px 40px;
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-sm);
+  font-size: 11.5px;
+  color: var(--neutral-800);
+  line-height: 1.65;
+}
+.doc-page-content h3 {
+  font-size: 13px;
+  margin: 20px 0 8px;
+  color: var(--neutral-900);
+}
+.doc-page-content h4 {
+  font-size: 11.5px;
+  margin: 16px 0 6px;
+  color: var(--neutral-900);
+  font-weight: 600;
+}
+.doc-page-content p { margin: 0 0 10px; }
+.doc-page-content .docusign-id {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--neutral-500);
+  padding: 6px 8px;
+  background: var(--neutral-50);
+  border-left: 2px solid var(--primary-500);
+  margin: 12px 0;
+}
+.doc-page-content .field-table {
+  margin: 8px 0;
+  font-size: 11px;
+}
+.doc-page-content .field-table div {
+  display: flex;
+  border-bottom: 1px solid var(--neutral-100);
+  padding: 3px 0;
+}
+.doc-page-content .field-table div span:first-child {
+  width: 220px;
+  color: var(--neutral-600);
+  font-weight: 500;
+}
+.doc-page-content .signature-block {
+  margin-top: 24px;
+  padding: 12px;
+  background: var(--neutral-50);
+  border-radius: var(--r-sm);
+  font-size: 11px;
+}
+.doc-page-content .signature-block .sig-label {
+  font-size: 9.5px;
+  color: var(--neutral-500);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  margin-bottom: 4px;
+}
+
+.highlight {
+  background: linear-gradient(180deg, transparent 60%, #FFF3C6 60%);
+  padding: 0 2px;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background .2s;
+  scroll-margin-top: 80px;
+}
+.highlight:hover { background: linear-gradient(180deg, transparent 50%, #FFE587 50%); }
+.highlight.active {
+  background: linear-gradient(180deg, transparent 30%, #FFD049 30%);
+  box-shadow: 0 0 0 2px rgba(251,156,12,.25);
+  animation: pulseHighlight .8s ease;
+}
+@keyframes pulseHighlight {
+  0% { box-shadow: 0 0 0 0 rgba(251,156,12,.45); }
+  100% { box-shadow: 0 0 0 6px rgba(251,156,12,0); }
+}
+
+/* Extract panel */
+.extract-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+  display: flex; flex-direction: column;
+  min-height: 0;
+}
+.extract-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.extract-title { font-size: 13.5px; font-weight: 600; color: var(--neutral-900); }
+.extract-stats { font-size: 11px; color: var(--neutral-500); }
+.extract-body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 10px 8px; }
+.extract-body::-webkit-scrollbar { width: 6px; }
+.extract-body::-webkit-scrollbar-thumb { background: var(--neutral-300); border-radius: 3px; }
+
+.extract-footer {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--neutral-50);
+  display: flex; gap: 8px; justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+.extract-section { margin-bottom: 8px; }
+.extract-section-title {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--neutral-500);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 8px 10px 6px;
+}
+
+.extract-field {
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  margin-bottom: 4px;
+  cursor: pointer;
+  transition: all .15s;
+  position: relative;
+  border: 1px solid transparent;
+  min-width: 0;
+  overflow: hidden;
+}
+.extract-field:hover { background: var(--neutral-50); }
+.extract-field.review {
+  background: var(--warning-50);
+  border-color: var(--warning-100);
+}
+.extract-field.review:hover { background: #FFE587; }
+.extract-field.active {
+  border-color: var(--primary-500);
+  box-shadow: 0 0 0 3px rgba(13,94,104,.12);
+  background: var(--primary-50);
+}
+.extract-field-head {
+  display: flex; align-items: center; gap: 6px;
+  margin-bottom: 4px;
+}
+.extract-field-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--neutral-600);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  flex: 1;
+}
+.confidence {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+  letter-spacing: 0.3px;
+  display: inline-flex; align-items: center; gap: 3px;
+}
+.confidence.high { background: var(--success-50); color: var(--success-700); }
+.confidence.mid  { background: var(--warning-50); color: var(--warning-600); }
+.confidence.low  { background: var(--error-50);   color: var(--error-600);  }
+.source-tag {
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 3px;
+  letter-spacing: 0.3px;
+  background: var(--neutral-100);
+  color: var(--neutral-600);
+}
+.extract-field-value {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px;
+}
+.extract-field-value-text {
+  font-size: 12.5px;
+  color: var(--neutral-900);
+  font-weight: 500;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.extract-field-value-empty {
+  font-size: 12px;
+  color: var(--neutral-400);
+  font-style: italic;
+  flex: 1;
+}
+.field-actions {
+  display: flex; align-items: center; gap: 4px;
+  flex-shrink: 0;
+}
+.field-edit-btn {
+  width: 22px; height: 22px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--neutral-500);
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.extract-field:hover .field-edit-btn { background: var(--surface); border-color: var(--border); }
+.field-edit-btn:hover { color: var(--primary-600); background: var(--primary-50) !important; border-color: var(--primary-300) !important; }
+.field-thumb-group {
+  display: inline-flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.extract-field:not(:hover) .field-thumb-group:not(.has-vote) { display: none; }
+.field-thumb {
+  width: 22px; height: 22px;
+  border: none;
+  background: transparent;
+  color: var(--neutral-500);
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: all .15s;
+  border-right: 1px solid var(--border);
+}
+.field-thumb:last-child { border-right: none; }
+.field-thumb:hover { background: var(--neutral-50); }
+.field-thumb.good.voted { color: var(--success-600); background: var(--success-50); }
+.field-thumb.bad.voted { color: var(--error-600); background: var(--error-50); }
+.field-thumb.good:hover { color: var(--success-600); }
+.field-thumb.bad:hover { color: var(--error-600); }
+
+.field-edit-input {
+  width: 100%;
+  border: 1px solid var(--primary-500);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font: inherit; font-size: 12.5px;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(13,94,104,.1);
+}
+
+/* Scan bar */
+.scan-bar {
+  height: 2px;
+  background: var(--neutral-100);
+  position: relative;
+  overflow: hidden;
+}
+.scan-bar::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -30%;
+  height: 100%; width: 30%;
+  background: linear-gradient(90deg, transparent, var(--primary-500), transparent);
+  animation: scan 1.4s infinite;
+}
+@keyframes scan {
+  0% { left: -30%; }
+  100% { left: 100%; }
+}
+
+/* ============================================================
+   Stage: Counterparty full list (expanded canvas)
+============================================================ */
+.list-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-xs);
+  display: flex; flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.list-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.list-title-wrap { min-width: 0; flex: 1; }
+.list-title {
+  font-size: 15px; font-weight: 600;
+  color: var(--neutral-900);
+}
+.list-subtitle {
+  font-size: 12px;
+  color: var(--neutral-500);
+  margin-top: 2px;
+}
+.list-search-row {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; gap: 10px; align-items: center;
+  background: var(--neutral-50);
+}
+.search-box {
+  flex: 1;
+  position: relative;
+}
+.search-box input {
+  width: 100%; height: 34px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  padding: 0 12px 0 32px;
+  font: inherit; font-size: 13px;
+  background: var(--surface);
+  outline: none;
+}
+.search-box input:focus { border-color: var(--primary-500); box-shadow: 0 0 0 3px rgba(13,94,104,.08); }
+.search-box svg {
+  position: absolute;
+  left: 10px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--neutral-400);
+}
+.filter-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 100px;
+  background: var(--surface);
+  font-size: 12px;
+  color: var(--neutral-700);
+  cursor: pointer;
+}
+.filter-chip:hover { background: var(--neutral-50); }
+
+.list-table {
+  flex: 1; overflow-y: auto;
+}
+.list-table table {
+  width: 100%; border-collapse: collapse;
+  font-size: 12.5px;
+}
+.list-table thead th {
+  background: var(--neutral-50);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--neutral-600);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.list-table tbody td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--neutral-100);
+}
+.list-row {
+  cursor: pointer;
+  transition: background .12s;
+}
+.list-row:hover { background: var(--primary-50); }
+.list-row.recommended { background: rgba(13,94,104,.04); }
+.list-row.recommended td:first-child { border-left: 3px solid var(--primary-500); }
+.list-row.selected { background: var(--primary-50); }
+.list-row.selected td:first-child { border-left: 3px solid var(--primary-600); }
+
+.list-cell-id { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--neutral-700); }
+.list-cell-name {
+  display: flex; align-items: center; gap: 6px;
+  font-weight: 600;
+}
+.recommended-pill {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--primary-50);
+  color: var(--primary-700);
+  letter-spacing: 0.3px;
+}
+.status-dot {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px;
+}
+.status-dot::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--success-500);
+}
+.status-dot.archived::before { background: var(--neutral-400); }
+
+.list-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--neutral-50);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.list-footer-left { font-size: 12px; color: var(--neutral-600); }
+
+/* ============================================================
+   Stage: Full Form (expanded canvas)
+============================================================ */
+.form-shell {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-xs);
+  display: flex; flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.form-header {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.form-header-meta {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 12px;
+  color: var(--neutral-600);
+}
+.form-source-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 8px;
+  background: var(--primary-50);
+  border-radius: 100px;
+  color: var(--primary-700);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.form-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px;
+}
+.form-body::-webkit-scrollbar { width: 8px; }
+.form-body::-webkit-scrollbar-thumb { background: var(--neutral-300); border-radius: 4px; }
+
+.form-section {
+  margin-bottom: 28px;
+}
+.form-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--neutral-700);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+.form-section-title .filled-count {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  background: var(--success-50);
+  color: var(--success-700);
+  border-radius: 3px;
+  letter-spacing: 0.3px;
+}
+.form-section-title .needs-count {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  background: var(--warning-50);
+  color: var(--warning-600);
+  border-radius: 3px;
+  letter-spacing: 0.3px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 24px;
+}
+.form-field {
+  display: grid;
+  grid-template-columns: 200px 1fr auto;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+}
+.form-field.full { grid-column: span 2; }
+.form-field-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--neutral-800);
+  display: flex; align-items: center; gap: 4px;
+  white-space: normal;
+  line-height: 1.35;
+}
+.form-field-label .req { color: var(--error-500); }
+.form-field > .auto-pill {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--success-50);
+  color: var(--success-700);
+  letter-spacing: 0.3px;
+  justify-self: end;
+}
+.form-field > .need-pill {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--warning-50);
+  color: var(--warning-700);
+  letter-spacing: 0.3px;
+  justify-self: end;
+}
+.form-field input,
+.form-field select,
+.form-field .form-fake-input {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  font: inherit;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--neutral-900);
+  outline: none;
+  width: 100%;
+  display: flex; align-items: center;
+  min-width: 0;
+}
+.form-field input:focus,
+.form-field select:focus {
+  border-color: var(--primary-500);
+  box-shadow: 0 0 0 3px rgba(13,94,104,.08);
+}
+.form-field.needs-input input,
+.form-field.needs-input select {
+  border-color: var(--warning-500);
+  background: var(--warning-50);
+}
+.form-field.needs-input input:focus,
+.form-field.needs-input select:focus {
+  box-shadow: 0 0 0 3px rgba(251,156,12,.15);
+}
+.form-field-hint {
+  font-size: 11px;
+  color: var(--neutral-500);
+  margin-top: 0;
+  display: flex; align-items: center; gap: 4px;
+  grid-column: 1 / -1;  /* span full row beneath the input */
+}
+.form-field-hint.warn { color: var(--warning-700); }
+.tag-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 22px;
+  padding: 0 8px 0 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 100px;
+  font-size: 12px;
+  color: var(--neutral-700);
+}
+.tag-chip-x {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  color: var(--neutral-500);
+  background: var(--neutral-100);
+}
+.form-fake-input-tags {
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 10px;
+  height: auto;
+  min-height: 36px;
+}
+
+.form-footer {
+  padding: 14px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--neutral-50);
+  display: flex; gap: 10px; justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+}
+.form-footer-left {
+  font-size: 12px;
+  color: var(--neutral-600);
+}
+.form-footer-right { display: flex; gap: 8px; }
+
+/* ============================================================
+   Stage: Done — summary
+============================================================ */
+.summary-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+  margin-bottom: 20px;
+}
+.summary-banner {
+  padding: 14px 20px;
+  background: linear-gradient(90deg, var(--success-50), var(--success-100));
+  border-bottom: 1px solid var(--success-100);
+  display: flex; align-items: center; gap: 10px;
+  color: var(--success-700);
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.summary-card-body { padding: 20px 24px; }
+.summary-title { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.contract-id {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--neutral-900);
+  background: var(--neutral-100);
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+.contract-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--neutral-900);
+}
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge-info { background: var(--info-50); color: var(--info-600); }
+
+/* Lifecycle */
+.lifecycle {
+  display: flex; align-items: center;
+  margin: 24px 0 4px;
+  position: relative;
+}
+.lifecycle-step { flex: 1; text-align: center; position: relative; }
+.lifecycle-step::before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 50%; right: -50%;
+  height: 2px;
+  background: var(--neutral-200);
+  z-index: 0;
+}
+.lifecycle-step:last-child::before { display: none; }
+.lifecycle-dot {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--neutral-300);
+  margin: 0 auto;
+  position: relative; z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+.lifecycle-step.done .lifecycle-dot {
+  background: var(--success-500);
+  border-color: var(--success-500);
+  color: white;
+}
+.lifecycle-step.done::before { background: var(--success-500); }
+.lifecycle-step.active .lifecycle-dot {
+  border-color: var(--primary-500);
+  background: var(--primary-50);
+  box-shadow: 0 0 0 4px rgba(13,94,104,.15);
+}
+.lifecycle-step.active .lifecycle-dot::after {
+  content: '';
+  width: 8px; height: 8px;
+  background: var(--primary-500);
+  border-radius: 50%;
+}
+.lifecycle-label {
+  font-size: 11.5px;
+  color: var(--neutral-600);
+  margin-top: 8px;
+  font-weight: 500;
+}
+.lifecycle-step.active .lifecycle-label,
+.lifecycle-step.done .lifecycle-label { color: var(--neutral-900); }
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px 28px;
+  padding: 16px 20px 24px;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+}
+.detail { min-width: 0; }
+.detail-label {
+  font-size: 11px;
+  color: var(--neutral-500);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.detail-value {
+  font-size: 13px;
+  color: var(--neutral-900);
+  font-weight: 500;
+  word-break: break-word;
+}
+.detail-value.empty { color: var(--neutral-400); font-weight: 400; }
+
+.doc-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 12px;
+  background: var(--neutral-50);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  font-size: 12.5px;
+  color: var(--neutral-800);
+  cursor: pointer;
+  transition: all .15s;
+  margin-top: 8px;
+}
+.doc-chip:hover { background: var(--surface); border-color: var(--border-strong); }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  padding: 12px 16px;
+  background: var(--neutral-900);
+  color: white;
+  border-radius: var(--r-md);
+  font-size: 13px;
+  display: flex; align-items: center; gap: 10px;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(20px);
+  opacity: 0;
+  transition: all .25s;
+  z-index: 100;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+.ctx-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  color: var(--neutral-700);
+  font-weight: 500;
+  font-size: 11px;
+}
+
+/* Utils */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+.hidden { display: none !important; }
+
+[data-tooltip] { position: relative; }
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--neutral-900);
+  color: white;
+  font-size: 11px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s;
+  z-index: 10;
+}
+[data-tooltip]:hover::after { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ============== LEFT NAV ============== -->
+  <nav class="nav" aria-label="Primary">
+    <div class="logo">A</div>
+    <a class="nav-item" title="Home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9M5 10v10h14V10"/></svg></a>
+    <a class="nav-item" title="Reports"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 7-7M14 8h7v7"/></svg></a>
+    <a class="nav-item active" title="Agents"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1 3-6z"/></svg></a>
+    <a class="nav-item" title="Counterparties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 00-8 0v2M12 11a4 4 0 110-8 4 4 0 010 8z"/></svg></a>
+    <a class="nav-item" title="Contracts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg></a>
+    <a class="nav-item" title="Library"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></a>
+  </nav>
+
+  <!-- ============== CHAT ============== -->
+  <aside class="chat" aria-label="Agent chat">
+    <header class="chat-header">
+      <div class="agent-header-info">
+        <div class="agent-avatar-sq">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1 3-6z"/></svg>
+        </div>
+        <div>
+          <div class="agent-name">Contract upload agent</div>
+          <div class="agent-subtitle">CLM workspace · v6</div>
+        </div>
+      </div>
+      <div class="chat-header-actions">
+        <button class="icon-btn" title="History"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></svg></button>
+        <button class="icon-btn" title="New chat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+    </header>
+
+    <div class="chat-body" id="chatBody"></div>
+
+    <div class="composer">
+      <div class="composer-box">
+        <div class="composer-attachments-list" id="composerAttachments"></div>
+        <textarea class="composer-textarea" id="chatInput" rows="1" placeholder="Ask anything, or @mention a contract…"></textarea>
+        <div class="composer-footer-v2">
+          <div class="composer-footer-left-v2">
+            <button class="composer-icon-btn" id="attachBtn" title="Attach file">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+            </button>
+            <button class="composer-icon-btn" title="Settings">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+            </button>
+          </div>
+          <button class="composer-send-v2" id="sendBtn" aria-label="Send">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <input type="file" id="fileInput" class="sr-only" accept=".pdf">
+  </aside>
+
+  <!-- ============== CANVAS ============== -->
+  <main class="canvas">
+    <header class="canvas-header">
+      <div class="canvas-title">
+        <span class="canvas-title-text" id="canvasTitle">Workspace</span>
+        <span class="canvas-title-meta" id="canvasMeta"></span>
+      </div>
+      <div class="canvas-actions" id="canvasActions">
+        <button class="btn btn-sm hidden" id="backBtn" onclick="returnToPrev()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Back
+        </button>
+        <div class="progress-pill hidden" id="progressPill">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 11-6.2-8.6"/></svg>
+          <span id="progressText">Processing</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="canvas-body">
+
+      <!-- ===== Stage 0: empty ===== -->
+      <div class="stage active" id="stage-empty">
+        <div class="empty-state">
+          <div class="empty-illust">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+          </div>
+          <h1>Upload a signed contract</h1>
+          <p>Attach a signed IBM CRA, Master Agreement, or any contract PDF to this chat. The agent will extract details, match the counterparty, and create the contract record.</p>
+          <div class="empty-hint-cta">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+            Click the paperclip in the chat to attach
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Skeleton: Review stage ===== -->
+      <div class="stage" id="stage-skel-review">
+        <div class="skel-stage-wrap">
+          <span class="skel-overlay-label">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 11-6.2-8.6"/></svg>
+            Reading document & extracting fields…
+          </span>
+          <div class="skel-review">
+            <div class="skel-doc-card">
+              <div class="skel-doc-header">
+                <div class="skel" style="width:18px; height:18px;"></div>
+                <div class="skel skel-line w-60" style="margin:0;"></div>
+              </div>
+              <div class="skel-doc-body">
+                <div class="skel-doc-paper">
+                  <div class="skel skel-line tall w-50"></div>
+                  <div style="height:18px;"></div>
+                  <div class="skel skel-line w-90"></div>
+                  <div class="skel skel-line w-90"></div>
+                  <div class="skel skel-line w-80"></div>
+                  <div style="height:18px;"></div>
+                  <div class="skel skel-line tall w-40"></div>
+                  <div style="height:10px;"></div>
+                  <div class="skel skel-line w-90"></div>
+                  <div class="skel skel-line w-90"></div>
+                  <div class="skel skel-line w-70"></div>
+                  <div class="skel skel-line w-80"></div>
+                  <div style="height:18px;"></div>
+                  <div class="skel skel-line w-90"></div>
+                  <div class="skel skel-line w-90"></div>
+                </div>
+              </div>
+            </div>
+            <div class="skel-panel-card">
+              <div class="skel-panel-header">
+                <div class="skel skel-line w-50" style="margin:0;"></div>
+              </div>
+              <div class="skel-panel-body">
+                <div class="skel skel-line w-30" style="height:9px; margin-bottom:8px;"></div>
+                <div class="skel-field"><div class="skel skel-line w-50" style="height:9px; margin-bottom:6px;"></div><div class="skel skel-line w-80" style="margin:0;"></div></div>
+                <div class="skel-field"><div class="skel skel-line w-50" style="height:9px; margin-bottom:6px;"></div><div class="skel skel-line w-70" style="margin:0;"></div></div>
+                <div class="skel skel-line w-30" style="height:9px; margin-bottom:8px; margin-top:14px;"></div>
+                <div class="skel-field"><div class="skel skel-line w-50" style="height:9px; margin-bottom:6px;"></div><div class="skel skel-line w-90" style="margin:0;"></div></div>
+                <div class="skel-field"><div class="skel skel-line w-50" style="height:9px; margin-bottom:6px;"></div><div class="skel skel-line w-70" style="margin:0;"></div></div>
+                <div class="skel-field"><div class="skel skel-line w-50" style="height:9px; margin-bottom:6px;"></div><div class="skel skel-line w-60" style="margin:0;"></div></div>
+                <div class="skel skel-line w-30" style="height:9px; margin-bottom:8px; margin-top:14px;"></div>
+                <div class="skel-field"><div class="skel skel-line w-50" style="height:9px; margin-bottom:6px;"></div><div class="skel skel-line w-80" style="margin:0;"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Skeleton: Counterparty list stage ===== -->
+      <div class="stage" id="stage-skel-cplist">
+        <div class="skel-stage-wrap">
+          <span class="skel-overlay-label">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 11-6.2-8.6"/></svg>
+            Searching counterparties…
+          </span>
+          <div class="skel-table-card">
+            <div style="padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;">
+              <div style="flex:1;">
+                <div class="skel skel-line tall w-30" style="margin-bottom:6px;"></div>
+                <div class="skel skel-line w-50" style="margin:0;"></div>
+              </div>
+              <div class="skel" style="width:110px; height:32px;"></div>
+            </div>
+            <div style="padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--neutral-50); display:flex; gap:10px;">
+              <div class="skel" style="flex:1; height:34px;"></div>
+              <div class="skel" style="width:120px; height:28px; border-radius:100px;"></div>
+              <div class="skel" style="width:170px; height:28px; border-radius:100px;"></div>
+              <div class="skel" style="width:150px; height:28px; border-radius:100px;"></div>
+            </div>
+            <div style="padding: 10px 14px; background: var(--neutral-50); border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 30px 90px 1fr 80px 120px 80px 60px; gap: 16px;">
+              <div class="skel" style="height:10px;"></div><div class="skel" style="height:10px;"></div><div class="skel" style="height:10px;"></div><div class="skel" style="height:10px;"></div><div class="skel" style="height:10px;"></div><div class="skel" style="height:10px;"></div><div class="skel" style="height:10px;"></div>
+            </div>
+            <!-- skeleton rows -->
+            <div class="skel-table-row"><div class="skel" style="width:16px; height:16px; border-radius:50%;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line w-70" style="margin:0;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line w-80" style="margin:0;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line" style="margin:0; height:18px; border-radius:100px;"></div></div>
+            <div class="skel-table-row"><div class="skel" style="width:16px; height:16px; border-radius:50%;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line w-60" style="margin:0;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line w-70" style="margin:0;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line" style="margin:0; height:18px; border-radius:100px;"></div></div>
+            <div class="skel-table-row"><div class="skel" style="width:16px; height:16px; border-radius:50%;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line w-50" style="margin:0;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line w-80" style="margin:0;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line" style="margin:0; height:18px; border-radius:100px;"></div></div>
+            <div class="skel-table-row"><div class="skel" style="width:16px; height:16px; border-radius:50%;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line w-70" style="margin:0;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line w-70" style="margin:0;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line" style="margin:0; height:18px; border-radius:100px;"></div></div>
+            <div class="skel-table-row"><div class="skel" style="width:16px; height:16px; border-radius:50%;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line w-60" style="margin:0;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line w-80" style="margin:0;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line" style="margin:0; height:18px; border-radius:100px;"></div></div>
+            <div class="skel-table-row"><div class="skel" style="width:16px; height:16px; border-radius:50%;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line w-50" style="margin:0;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line w-70" style="margin:0;"></div><div class="skel skel-line" style="margin:0;"></div><div class="skel skel-line" style="margin:0; height:18px; border-radius:100px;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Skeleton: Form stage ===== -->
+      <div class="stage" id="stage-skel-form">
+        <div class="skel-stage-wrap">
+          <span class="skel-overlay-label">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 11-6.2-8.6"/></svg>
+            Pre-filling contract form…
+          </span>
+          <div class="skel-form-card">
+            <div class="skel-form-section">
+              <div class="skel skel-line tall w-30" style="margin-bottom:14px;"></div>
+              <div class="skel-form-grid">
+                <div><div class="skel skel-line w-50" style="height:9px;"></div><div class="skel" style="height:36px;"></div></div>
+                <div><div class="skel skel-line w-50" style="height:9px;"></div><div class="skel" style="height:36px;"></div></div>
+                <div><div class="skel skel-line w-50" style="height:9px;"></div><div class="skel" style="height:36px;"></div></div>
+                <div><div class="skel skel-line w-50" style="height:9px;"></div><div class="skel" style="height:36px;"></div></div>
+                <div><div class="skel skel-line w-50" style="height:9px;"></div><div class="skel" style="height:36px;"></div></div>
+                <div><div class="skel skel-line w-50" style="height:9px;"></div><div class="skel" style="height:36px;"></div></div>
+              </div>
+            </div>
+            <div class="skel-form-section">
+              <div class="skel skel-line tall w-30" style="margin-bottom:14px;"></div>
+              <div class="skel-form-grid">
+                <div><div class="skel skel-line w-50" style="height:9px;"></div><div class="skel" style="height:36px;"></div></div>
+                <div><div class="skel skel-line w-50" style="height:9px;"></div><div class="skel" style="height:36px;"></div></div>
+                <div><div class="skel skel-line w-50" style="height:9px;"></div><div class="skel" style="height:36px;"></div></div>
+                <div><div class="skel skel-line w-50" style="height:9px;"></div><div class="skel" style="height:36px;"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Stage: Review fields (document + sync panel) ===== -->
+      <div class="stage" id="stage-review">
+        <div class="doc-workspace">
+          <!-- DOCUMENT VIEWER -->
+          <div class="doc-viewer">
+            <div class="doc-toolbar">
+              <div class="doc-toolbar-left">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--error-500);"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+                <span class="doc-name">CO824714_PSA_IBM_CRA_for_Services_Drax_Corporate.pdf</span>
+              </div>
+              <div class="doc-toolbar-right">
+                <span class="doc-pages">Page 1 / 5</span>
+                <button class="zoom-btn">−</button>
+                <button class="zoom-btn">+</button>
+              </div>
+            </div>
+            <div class="doc-page" id="docPage">
+              <div class="doc-page-content">
+                <h3>IBM Client Relationship Agreement</h3>
+                <p>This Client Relationship Agreement ("Agreement") between <span class="highlight" data-field="counterparty">Drax Corporate Limited</span> ("Client") and International Business Machines Corporation ("<strong>IBM</strong>") governs the supply of Services described in any related Transaction Documents.</p>
+
+                <h4>1. Termination</h4>
+                <p>(2) pay any termination or adjustment charges specified in a TD, and<br>
+                (3) pay any additional costs IBM reasonably incurs because of early termination, such as costs relating to subcontracts or resource relocation.<br>
+                IBM will take reasonable steps to mitigate any such additional costs.</p>
+
+                <p style="margin-left:20px;">d. Specific termination rights for a Service may be specified in a TD.</p>
+
+                <h3>2. Content and Data Protection</h3>
+                <p>a. Content consists of information or data Client may provide, make available or grant access to, in connection with IBM providing Services. Client grants the rights and permissions to IBM, its affiliates, and contractors of either, to use, provide, store, and otherwise process Content solely for the purpose of providing the Services.</p>
+
+                <p>b. IBM, its affiliates, and contractors of either may access and use the Content solely for the purpose of providing and managing the applicable Services. IBM will treat all Content as confidential by only disclosing to IBM employees and contractors to the extent necessary to provide the Services.</p>
+
+                <div class="docusign-id">Docusign Envelope ID: <span class="highlight" data-field="envelope">4AF7D5D2-F7CB-4712-82B0-59A080C261ED</span></div>
+
+                <h4>3. Agreement Details</h4>
+                <div class="field-table">
+                  <div><span>Agreement Type:</span><span class="highlight" data-field="agreementType">Portfolio Specific for Service (Z126-6555-09)</span></div>
+                  <div><span>Contract Source:</span><span class="highlight" data-field="contractSource">IBM Standard</span></div>
+                  <div><span>Contract Language:</span><span class="highlight" data-field="contractLanguage">English (en-GB)</span></div>
+                  <div><span>Currency:</span><span class="highlight" data-field="currency">GBP</span></div>
+                  <div><span>Contract Title:</span><span class="highlight" data-field="contractTitle">Client Relationship Agreement for Services (CRA)</span></div>
+                </div>
+
+                <h4>4. Effective Period</h4>
+                <p>This Agreement is effective on the <span class="highlight" data-field="startDate">25th day of September 2025</span> and shall continue in force until terminated by either party in accordance with Clause 1 (Evergreen).</p>
+
+                <p>e. IBM Data Security and Privacy Principles (DSP), at http://ibm.com/terms/?id=z126-7745, apply for generally available Services as identified in a TD. At IBM's discretion, IBM may change the DSP from time to time and the change will be effective when published or on the specified effective date.</p>
+
+                <h4>5. Signatures</h4>
+                <div class="signature-block">
+                  <div class="sig-label">For Drax Corporate Limited</div>
+                  <div>Signed via DocuSign on <span class="highlight" data-field="cpSigDate">25-Sept-2025</span></div>
+                </div>
+                <div class="signature-block" style="margin-top: 12px;">
+                  <div class="sig-label">For IBM</div>
+                  <div>Signed via DocuSign on <span class="highlight" data-field="ibmSigDate">25-Sept-2025</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- EXTRACT PANEL -->
+          <div class="extract-panel">
+            <div class="extract-header">
+              <span class="extract-title">Extracted fields</span>
+              <span class="extract-stats" id="extractStats">12 detected · 2 need review</span>
+            </div>
+            <div class="extract-body" id="extractBody"></div>
+            <div class="extract-footer">
+              <button class="btn btn-sm" onclick="reextract()">Re-extract</button>
+              <button class="btn btn-primary btn-sm" onclick="confirmExtract()">Confirm &amp; continue
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Stage: Counterparty list (expanded canvas) ===== -->
+      <div class="stage" id="stage-cplist">
+        <div class="list-panel">
+          <div class="list-header">
+            <div class="list-title-wrap">
+              <div class="list-title">Matching counterparties</div>
+              <div class="list-subtitle">12 results matched against "<strong>Drax Corporate Limited</strong>" · sorted by confidence</div>
+            </div>
+            <button class="btn btn-sm" onclick="toast('Opening create new counterparty')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+              Create new
+            </button>
+          </div>
+          <div class="list-search-row">
+            <div class="search-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input type="text" placeholder="Search by name, ID, or country" value="Drax">
+            </div>
+            <span class="filter-chip">Country: All ▾</span>
+            <span class="filter-chip">Status: Active, Archived ▾</span>
+            <span class="filter-chip">Match score: ≥ 40% ▾</span>
+          </div>
+          <div class="list-table">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:40px;"></th>
+                  <th>ID</th>
+                  <th>Counterparty Name</th>
+                  <th>Status</th>
+                  <th>Country</th>
+                  <th>Last contract</th>
+                  <th>Match</th>
+                </tr>
+              </thead>
+              <tbody id="cpTableBody">
+                <!-- populated by JS -->
+              </tbody>
+            </table>
+          </div>
+          <div class="list-footer">
+            <div class="list-footer-left">12 of 12 results · <span id="selectedCpInfo">CT733865 — Drax Corporate Limited selected</span></div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-sm" onclick="returnToPrev()">Back to chat</button>
+              <button class="btn btn-primary btn-sm" onclick="confirmCpFromList()">Confirm selection
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Stage: Full Form (expanded canvas) ===== -->
+      <div class="stage" id="stage-form">
+        <div class="form-shell">
+          <div class="form-header">
+            <div>
+              <div style="font-size:15px; font-weight:600; color:var(--neutral-900);">Create contract</div>
+              <div class="form-header-meta">
+                <span>Drax Corporate Limited · CT733865</span>
+                <span class="form-source-pill">
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
+                  18 of 20 pre-filled
+                </span>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-sm" onclick="returnToPrev()">Back to chat</button>
+            </div>
+          </div>
+          <div class="form-body">
+
+            <div class="form-section">
+              <div class="form-section-title">
+                Contract Information
+                <span class="filled-count">7 auto-filled</span>
+              </div>
+              <div class="form-grid">
+                <div class="form-field">
+                  <label class="form-field-label">Contract Title</label>
+                  <div class="form-fake-input form-fake-input-tags">
+                    <span class="tag-chip">Client Relationship Agreement for Services (CRA) with Drax Corporate Limited <span class="tag-chip-x">×</span></span>
+                  </div>
+                  <span class="auto-pill">AUTO</span>
+                </div>
+                <div class="form-field">
+                  <label class="form-field-label">Contract Category</label>
+                  <div class="form-fake-input form-fake-input-tags">
+                    <span class="tag-chip">Relationship Agreement <span class="tag-chip-x">×</span></span>
+                  </div>
+                  <span class="auto-pill">AUTO</span>
+                </div>
+                <div class="form-field">
+                  <label class="form-field-label">Contract Type</label>
+                  <div class="form-fake-input form-fake-input-tags">
+                    <span class="tag-chip">Portfolio Specific for Service <span class="tag-chip-x">×</span></span>
+                  </div>
+                  <span class="auto-pill">AUTO</span>
+                </div>
+                <div class="form-field">
+                  <label class="form-field-label">Customer Type</label>
+                  <div class="form-fake-input form-fake-input-tags">
+                    <span class="tag-chip">Direct <span class="tag-chip-x">×</span></span>
+                  </div>
+                  <span class="auto-pill">AUTO</span>
+                </div>
+                <div class="form-field">
+                  <label class="form-field-label">Contract Source</label>
+                  <div class="form-fake-input form-fake-input-tags">
+                    <span class="tag-chip">IBM Standard <span class="tag-chip-x">×</span></span>
+                  </div>
+                  <span class="auto-pill">AUTO</span>
+                </div>
+                <div class="form-field">
+                  <label class="form-field-label">Contract Language</label>
+                  <div class="form-fake-input form-fake-input-tags">
+                    <span class="tag-chip">English <span class="tag-chip-x">×</span></span>
+                  </div>
+                  <span class="auto-pill">AUTO</span>
+                </div>
+                <div class="form-field">
+                  <label class="form-field-label">Currency</label>
+                  <div class="form-fake-input form-fake-input-tags">
+                    <span class="tag-chip">GBP <span class="tag-chip-x">×</span></span>
+                  </div>
+                  <span class="auto-pill">AUTO</span>
+                </div>
+                <div class="form-field">
+                  <label class="form-field-label">Contract Counterparty Reference No. Applicability</label>
+                  <div class="form-fake-input form-fake-input-tags">
+                    <span class="tag-chip">Yes <span class="tag-chip-x">×</span></span>
+                  </div>
+                  <span class="auto-pill">AUTO</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="form-section-title">
+                Contracting Party Data
+                <span class="filled-count">3 auto-filled</span>
+                <span class="needs-count">1 needs input</span>
+              </div>
+              <div class="form-grid">
+                <div class="form-field">
+                  <label class="form-field-label">Contracting Party</label>
+                  <div class="form-fake-input form-fake-input-tags">
+                    <span class="tag-chip">Drax Corporate Limited <span class="tag-chip-x">×</span></span>
+                  </div>
+                  <span class="auto-pill">AUTO</span>
+                </div>
+                <div class="form-field needs-input">
+                  <label class="form-field-label">Country of Address <span class="req">*</span></label>
+                  <select id="formCountry">
+                    <option value="">Select country…</option>
+                    <option value="Haryana" selected>Haryana</option>
+                    <option value="Odisha">Odisha</option>
+                  </select>
+                  <span class="need-pill">NEEDS INPUT</span>
+                  <div class="form-field-hint warn"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 9v4M12 17h.01"/></svg> Could not detect from document — agent suggests Haryana based on counterparty profile</div>
+                </div>
+                <div class="form-field">
+                  <label class="form-field-label">Customer Master Record Type</label>
+                  <div class="form-fake-input form-fake-input-tags">
+                    <span class="tag-chip">Customer Master Record (CMR) <span class="tag-chip-x">×</span></span>
+                  </div>
+                  <span class="auto-pill">AUTO</span>
+                </div>
+                <div class="form-field">
+                  <label class="form-field-label">CMR / Customer ID</label>
+                  <div class="form-fake-input">CT733865</div>
+                  <span class="auto-pill">AUTO</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="form-section-title">
+                Transactional Data
+                <span class="filled-count">4 auto-filled</span>
+                <span class="needs-count">1 needs input</span>
+              </div>
+              <div class="form-grid">
+                <div class="form-field">
+                  <label class="form-field-label">Evergreen</label>
+                  <div class="form-fake-input form-fake-input-tags">
+                    <span class="tag-chip">Yes <span class="tag-chip-x">×</span></span>
+                  </div>
+                  <span class="auto-pill">AUTO</span>
+                </div>
+                <div class="form-field">
+                  <label class="form-field-label">Counterparty Signature Date</label>
+                  <div class="form-fake-input">25-09-2025</div>
+                  <span class="auto-pill">AUTO</span>
+                </div>
+                <div class="form-field">
+                  <label class="form-field-label">IBM Signature Date</label>
+                  <div class="form-fake-input">25-09-2025</div>
+                  <span class="auto-pill">AUTO</span>
+                </div>
+                <div class="form-field">
+                  <label class="form-field-label">Contract Start Date</label>
+                  <div class="form-fake-input">25-09-2025</div>
+                  <span class="auto-pill">AUTO</span>
+                </div>
+                <div class="form-field needs-input full">
+                  <label class="form-field-label">Is this Relationship Agreement to replace / reinstate the existing Relationship Agreement? <span class="req">*</span></label>
+                  <select id="formReplaces">
+                    <option value="">Select…</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No" selected>No</option>
+                  </select>
+                  <span class="need-pill">NEEDS INPUT</span>
+                  <div class="form-field-hint warn"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 9v4M12 17h.01"/></svg> Cannot be inferred from the document — please confirm</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+          <div class="form-footer">
+            <div class="form-footer-left">
+              <span style="color:var(--success-600); font-weight:600;">✓ 18 of 20</span> fields pre-filled · <span style="color:var(--warning-600); font-weight:600;">2 need your input</span>
+            </div>
+            <div class="form-footer-right">
+              <button class="btn" onclick="returnToPrev()">Cancel</button>
+              <button class="btn btn-primary" onclick="submitFullForm()">Create contract
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Stage: Done — summary ===== -->
+      <div class="stage" id="stage-done">
+        <div class="summary-card">
+          <div class="summary-banner">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+            Contract created and document attached
+          </div>
+          <div class="summary-card-body">
+            <div class="summary-title">
+              <span class="contract-id">CO17058</span>
+              <span class="contract-name">IBM CRA for Services — Drax Corporate Limited</span>
+              <span class="badge badge-info">AI extraction in progress</span>
+            </div>
+            <div class="lifecycle">
+              <div class="lifecycle-step done">
+                <div class="lifecycle-dot"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></div>
+                <div class="lifecycle-label">Uploaded</div>
+              </div>
+              <div class="lifecycle-step done">
+                <div class="lifecycle-dot"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></div>
+                <div class="lifecycle-label">Extracted</div>
+              </div>
+              <div class="lifecycle-step active">
+                <div class="lifecycle-dot"></div>
+                <div class="lifecycle-label">In Review</div>
+              </div>
+              <div class="lifecycle-step">
+                <div class="lifecycle-dot"></div>
+                <div class="lifecycle-label">Executed</div>
+              </div>
+              <div class="lifecycle-step">
+                <div class="lifecycle-dot"></div>
+                <div class="lifecycle-label">Closed</div>
+              </div>
+            </div>
+            <div class="doc-chip">
+              <svg style="color: var(--error-500);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+              CO824714_PSA_IBM_CRA_for_Services_Drax_Corporate.pdf
+              <span style="color:var(--neutral-500); font-family:var(--font-mono); font-size:11px;">· 5 pages</span>
+            </div>
+          </div>
+          <div class="details-grid">
+            <div class="detail">
+              <div class="detail-label">Counterparty</div>
+              <div class="detail-value">Drax Corporate Limited<br><span style="font-size:11px; color:var(--neutral-500); font-family:var(--font-mono);">CT733865</span></div>
+            </div>
+            <div class="detail">
+              <div class="detail-label">Contract Type</div>
+              <div class="detail-value">Portfolio Specific for Service</div>
+            </div>
+            <div class="detail">
+              <div class="detail-label">Contract Category</div>
+              <div class="detail-value">Relationship Agreement</div>
+            </div>
+            <div class="detail">
+              <div class="detail-label">Contract Start Date</div>
+              <div class="detail-value">25 Sept 2025</div>
+            </div>
+            <div class="detail">
+              <div class="detail-label">Contract End Date</div>
+              <div class="detail-value empty">Evergreen</div>
+            </div>
+            <div class="detail">
+              <div class="detail-label">Contract Source</div>
+              <div class="detail-value">IBM Standard</div>
+            </div>
+            <div class="detail">
+              <div class="detail-label">Customer Type</div>
+              <div class="detail-value">Direct</div>
+            </div>
+            <div class="detail">
+              <div class="detail-label">Contract Language</div>
+              <div class="detail-value">English</div>
+            </div>
+            <div class="detail">
+              <div class="detail-label">Country</div>
+              <div class="detail-value">India · Haryana</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====================================================================
+   Contract Upload Agent — v2
+
+   Changes from v1:
+   1. PDF attached in user's first prompt (via paperclip), not a separate step
+   2. Every step is user-gated — agent only advances when user clicks a step card
+   3. Review fields step has bidirectional sync between doc & panel,
+      per-field edit + thumb-up/down (Claude-style "needs review" indicators)
+   4. Counterparty card can expand to canvas with full list & table
+   5. Contract form card can expand to canvas with full pre-filled form
+==================================================================== */
+
+const chatBody = document.getElementById('chatBody');
+
+const AGENT_AVATAR_HTML = `
+  <div class="agent-avatar">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <path d="M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1 3-6z"/>
+    </svg>
+  </div>`;
+
+// --- low-level helpers ---
+function addMsg(html) {
+  const div = document.createElement('div');
+  div.className = 'msg';
+  div.innerHTML = html;
+  chatBody.appendChild(div);
+  chatBody.scrollTop = chatBody.scrollHeight;
+  return div;
+}
+function userMsg(text, attachment) {
+  const att = attachment ? `
+    <div class="user-attachment">
+      <div class="pdf-icon-wrap" style="width:26px; height:26px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+      </div>
+      <div class="user-att-info">
+        <div class="user-att-name">${attachment.name}</div>
+        <div class="user-att-meta">${attachment.pages || ''}${attachment.pages && attachment.size ? ' · ' : ''}${attachment.size || ''}</div>
+      </div>
+    </div>` : '';
+  return addMsg(`<div class="msg-user"><div class="msg-user-bubble">${att}${text ? `<div style="margin-top:${attachment ? '8' : '0'}px;">${text}</div>` : ''}</div></div>`);
+}
+
+function ensureAgentBubble() {
+  const lastMsg = chatBody.lastElementChild;
+  if (lastMsg && lastMsg.querySelector(':scope > .msg-agent')) {
+    return lastMsg.querySelector('.msg-agent-content');
+  }
+  const div = document.createElement('div');
+  div.className = 'msg';
+  div.innerHTML = `<div class="msg-agent">${AGENT_AVATAR_HTML}<div class="msg-agent-content"></div></div>`;
+  chatBody.appendChild(div);
+  return div.querySelector('.msg-agent-content');
+}
+
+function agentMsg(text) {
+  return addMsg(`
+    <div class="msg-agent">
+      ${AGENT_AVATAR_HTML}
+      <div class="msg-agent-content"><div class="msg-text">${text}</div></div>
+    </div>`);
+}
+
+/* === Task card v2 (Image 1 style) === */
+const STATUS_ICONS_V2 = {
+  running: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 11-6.2-8.6"/></svg>`,
+  success: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>`,
+  attention: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 9v4M12 17h.01M10.3 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>`,
+  pending: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>`,
+};
+const STEP_ICONS_V2 = {
+  done: `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>`,
+  running: `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 11-6.2-8.6"/></svg>`,
+  pending: `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>`,
+};
+const AGENT_SQ_AVATAR = `<div class="agent-avatar-sq"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1 3-6z"/></svg></div>`;
+
+function taskCard(id, title, opts = {}) {
+  // Adapter for the old API — translates to the new card style.
+  return taskCardV2(id, {
+    title: title,
+    subtitle: opts.meta || '',
+    status: opts.status === 'done' ? 'success' : (opts.status || 'running'),
+    steps: opts.steps || [],
+    expanded: opts.expanded !== false,
+  });
+}
+
+function taskCardV2(id, opts) {
+  const status = opts.status || 'running';
+  // Collapsed by default — the task card is the agent's chain of thought and
+  // belongs to the agent message above it. Surface current step in subtitle.
+  const expanded = opts.expanded === true ? 'expanded' : '';
+  // If the card is collapsed and we have a running step, prefer its text as the subtitle
+  let derivedSubtitle = opts.subtitle || '';
+  if (!opts.expanded && opts.steps && opts.steps.length) {
+    const running = opts.steps.find(s => s.status === 'running');
+    if (running) derivedSubtitle = stripTags(running.text);
+  }
+  const stepsHtml = (opts.steps || []).map(s => stepHtml(s)).join('');
+  const wrap = document.createElement('div');
+  wrap.className = 'msg msg-task-msg';
+  wrap.innerHTML = `
+    <div class="msg-task">
+      <div class="task-v2 ${status} ${expanded}" id="${id}" data-status="${status}">
+        <div class="task-header-v2" onclick="this.parentElement.classList.toggle('expanded')">
+          <div class="task-status-circle ${status}">${STATUS_ICONS_V2[status]}</div>
+          <div class="task-title-block">
+            <div class="task-title-v2">${opts.title}</div>
+            <div class="task-subtitle">${derivedSubtitle}</div>
+          </div>
+          <button class="task-chevron-btn" onclick="event.stopPropagation(); this.closest('.task-v2').classList.toggle('expanded')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 15l-6-6-6 6"/></svg>
+          </button>
+        </div>
+        <div class="task-body-v2">
+          <div class="task-body-inner-v2" id="${id}-steps">
+            ${stepsHtml}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  chatBody.appendChild(wrap);
+  chatBody.scrollTop = chatBody.scrollHeight;
+  return wrap;
+}
+
+function stripTags(html) { return String(html || '').replace(/<[^>]+>/g, ''); }
+
+function stepHtml(step) {
+  const st = step.status || 'done';
+  return `<div class="task-step-v2 ${st}"><div class="step-check">${STEP_ICONS_V2[st]}</div><div>${step.text}</div></div>`;
+}
+
+function updateTask(id, opts) {
+  const task = document.getElementById(id);
+  if (!task) return;
+  if (opts.status) {
+    const newStatus = opts.status === 'done' ? 'success' : opts.status;
+    task.className = task.className.replace(/\b(running|success|attention|pending|done)\b/g, '').trim() + ' ' + newStatus;
+    task.dataset.status = newStatus;
+    const circle = task.querySelector('.task-status-circle');
+    if (circle) {
+      circle.className = `task-status-circle ${newStatus}`;
+      circle.innerHTML = STATUS_ICONS_V2[newStatus];
+    }
+  }
+  if (opts.title) task.querySelector('.task-title-v2').textContent = opts.title;
+  if (opts.subtitle !== undefined) task.querySelector('.task-subtitle').textContent = opts.subtitle;
+  if (opts.meta !== undefined) {
+    // legacy 'meta' maps to subtitle
+    task.querySelector('.task-subtitle').textContent = opts.meta;
+  }
+  if (opts.addStep) {
+    const inner = task.querySelector('.task-body-inner-v2');
+    inner.insertAdjacentHTML('beforeend', stepHtml(opts.addStep));
+    // When a new running step is added, surface it in the subtitle so the
+    // collapsed task card shows what's happening right now.
+    if (opts.addStep.status === 'running' && opts.subtitle === undefined) {
+      task.querySelector('.task-subtitle').textContent = stripTags(opts.addStep.text);
+    }
+  }
+  if (opts.updateLastStep) {
+    const lastStep = task.querySelector('.task-body-inner-v2 .task-step-v2:last-child');
+    if (lastStep) {
+      const ns = opts.updateLastStep.status || 'done';
+      lastStep.className = `task-step-v2 ${ns}`;
+      lastStep.querySelector('.step-check').innerHTML = STEP_ICONS_V2[ns];
+      if (opts.updateLastStep.text) {
+        lastStep.querySelector('div:last-child').innerHTML = opts.updateLastStep.text;
+      }
+    }
+  }
+  chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+function decisionCard({ id, title, body }) {
+  const card = document.createElement('div');
+  card.className = 'decision-card';
+  if (id) card.id = id;
+  card.innerHTML = `
+    <div class="decision-card-header">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 9v4M12 17h.01M10.3 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+      <span class="grow">${title}</span>
+    </div>
+    <div class="decision-card-body">${body}</div>
+  `;
+  ensureAgentBubble().appendChild(card);
+  chatBody.scrollTop = chatBody.scrollHeight;
+  return card;
+}
+
+/* Lock a previously-shown decision card once the user has moved past it.
+   - Adds .locked → CSS dims & disables the card
+   - Swaps the warning icon for a green check
+   - Replaces the actions row (.card-actions) with a green success summary  */
+function lockDecisionCard(id, summary) {
+  const card = document.getElementById(id);
+  if (!card) return;
+  card.classList.add('locked');
+  // Header — swap warning triangle for a check
+  const header = card.querySelector('.decision-card-header');
+  if (header) {
+    const headerSvg = header.querySelector(':scope > svg');
+    if (headerSvg) {
+      headerSvg.outerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>`;
+    }
+  }
+  // Body — swap the actions row for a summary line
+  const actions = card.querySelector('.card-actions');
+  if (actions && summary) {
+    actions.innerHTML = `<div style="font-size:12px; color:var(--success-600); display:flex; align-items:center; gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>${summary}</div>`;
+  }
+}
+
+// --- toast ---
+function toast(text, ms = 2400) {
+  const el = document.getElementById('toast');
+  el.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>${text}`;
+  el.classList.add('show');
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+// --- stage control ---
+let lastStage = 'empty';
+let previousStageBeforeCanvas = null;
+function setStage(name, opts = {}) {
+  if (opts.fromCanvasExpand) previousStageBeforeCanvas = lastStage;
+  document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+  document.getElementById('stage-' + name).classList.add('active');
+  lastStage = name;
+  // Back button no longer used in v3 — canvas auto-transitions
+  document.getElementById('backBtn').classList.add('hidden');
+}
+function returnToPrev() {
+  if (previousStageBeforeCanvas) {
+    setStage(previousStageBeforeCanvas);
+    previousStageBeforeCanvas = null;
+  }
+}
+function setProgress(text, kind) {
+  const pill = document.getElementById('progressPill');
+  pill.classList.remove('hidden', 'done', 'attention');
+  if (kind === 'done') pill.classList.add('done');
+  else if (kind === 'attention') pill.classList.add('attention');
+  document.getElementById('progressText').textContent = text;
+}
+function hideProgress() {
+  document.getElementById('progressPill').classList.add('hidden');
+}
+function setCanvasTitle(title, meta) {
+  document.getElementById('canvasTitle').textContent = title;
+  document.getElementById('canvasMeta').textContent = meta || '';
+}
+
+/* ============================================================
+   Extracted-field model + bidirectional sync
+============================================================ */
+const fieldModel = [
+  // {key, section, label, value, confidence, source, page, vote}
+  { key: 'counterparty', section: 'Parties', label: 'Counterparty', value: 'Drax Corporate Limited', confidence: 'high', source: 'OCR + DocuSign' },
+  { key: 'envelope', section: 'Parties', label: 'DocuSign Envelope ID', value: '4AF7D5D2-F7CB-4712-82B0-59A080C261ED', confidence: 'high', source: 'OCR' },
+  { key: 'agreementType', section: 'Agreement', label: 'Agreement Type', value: 'Portfolio Specific for Service', confidence: 'high', source: 'OCR (Z126-6555)' },
+  { key: 'contractCategory', section: 'Agreement', label: 'Contract Category', value: 'Relationship Agreement', confidence: 'high', source: 'Inferred' },
+  { key: 'customerType', section: 'Agreement', label: 'Customer Type', value: 'Direct', confidence: 'high', source: 'Inferred' },
+  { key: 'contractSource', section: 'Agreement', label: 'Contract Source', value: 'IBM Standard', confidence: 'high', source: 'OCR' },
+  { key: 'contractTitle', section: 'Agreement', label: 'Contract Title', value: 'Client Relationship Agreement for Services (CRA)', confidence: 'high', source: 'OCR' },
+  { key: 'contractLanguage', section: 'Agreement', label: 'Contract Language', value: 'English', confidence: 'high', source: 'Detected en-GB' },
+  { key: 'currency', section: 'Agreement', label: 'Currency', value: 'GBP', confidence: 'mid', source: 'OCR' },
+  { key: 'cpSigDate', section: 'Dates', label: 'Counterparty Signature Date', value: '25-09-2025', confidence: 'high', source: 'DocuSign' },
+  { key: 'ibmSigDate', section: 'Dates', label: 'IBM Signature Date', value: '25-09-2025', confidence: 'high', source: 'DocuSign' },
+  { key: 'startDate', section: 'Dates', label: 'Contract Start Date', value: '25-09-2025', confidence: 'high', source: 'Effective Date clause' },
+  { key: 'evergreen', section: 'Dates', label: 'Evergreen', value: 'Yes', confidence: 'high', source: 'No end date found' },
+  { key: 'country', section: 'Configuration', label: 'Country of Address', value: null, confidence: 'low', source: 'Not found in document', review: true, options: ['Haryana', 'Odisha'] },
+  { key: 'replaces', section: 'Configuration', label: 'Replaces existing agreement?', value: null, confidence: 'low', source: 'Cannot infer', review: true, options: ['Yes', 'No'] },
+];
+
+function renderExtract() {
+  const body = document.getElementById('extractBody');
+  const grouped = {};
+  fieldModel.forEach(f => {
+    grouped[f.section] = grouped[f.section] || [];
+    grouped[f.section].push(f);
+  });
+
+  let html = '';
+  for (const section of Object.keys(grouped)) {
+    html += `<div class="extract-section"><div class="extract-section-title">${section}</div>`;
+    grouped[section].forEach(f => {
+      const reviewClass = f.review ? 'review' : '';
+      const confLabel = f.confidence === 'high' ? 'HIGH' : f.confidence === 'mid' ? 'MED' : 'REVIEW';
+      const confIcon = f.confidence === 'high' ? '✓' : f.confidence === 'mid' ? '~' : '!';
+      const sourceTag = f.source ? `<span class="source-tag" data-tooltip="${f.source}">${f.source.split(' ')[0].toUpperCase()}</span>` : '';
+      const voteGood = f.vote === 'good' ? 'voted' : '';
+      const voteBad = f.vote === 'bad' ? 'voted' : '';
+      const hasVote = (f.vote ? 'has-vote' : '');
+
+      html += `
+        <div class="extract-field ${reviewClass}" data-field-key="${f.key}" onclick="onFieldClick(event, '${f.key}')">
+          <div class="extract-field-head">
+            <span class="extract-field-label">${f.label}</span>
+            <span class="confidence ${f.confidence}">${confIcon} ${confLabel}</span>
+            ${sourceTag}
+          </div>
+          <div class="extract-field-value">
+            ${f.value
+              ? `<span class="extract-field-value-text">${f.value}</span>`
+              : `<span class="extract-field-value-empty">Needs your input${f.options ? ' · ' + f.options.join(' / ') : ''}</span>`}
+            <div class="field-actions">
+              <div class="field-thumb-group ${hasVote}">
+                <button class="field-thumb good ${voteGood}" onclick="voteField(event, '${f.key}', 'good')" data-tooltip="Looks right">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 22V11M2 13v7a2 2 0 002 2h14.4a2 2 0 002-1.7L22 12a2 2 0 00-2-2.3h-6.2l1-4.6a3 3 0 00-3-3.1L7 11"/></svg>
+                </button>
+                <button class="field-thumb bad ${voteBad}" onclick="voteField(event, '${f.key}', 'bad')" data-tooltip="Needs fix">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2v11M22 11V4a2 2 0 00-2-2H5.6a2 2 0 00-2 1.7L2 12a2 2 0 002 2.3h6.2l-1 4.6a3 3 0 003 3.1l5-9"/></svg>
+                </button>
+              </div>
+              <button class="field-edit-btn" onclick="startEditField(event, '${f.key}')" data-tooltip="Edit">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    });
+    html += `</div>`;
+  }
+  body.innerHTML = html;
+  updateExtractStats();
+}
+
+function updateExtractStats() {
+  const total = fieldModel.length;
+  const needs = fieldModel.filter(f => f.review).length;
+  document.getElementById('extractStats').textContent =
+    `${total} detected · ${needs > 0 ? needs + ' need review' : 'all confirmed'}`;
+}
+
+/* Field interactions: click → highlight in doc; edit; vote */
+function onFieldClick(e, key) {
+  if (e.target.closest('.field-edit-btn') || e.target.closest('.field-thumb')) return;
+  setActiveField(key);
+  scrollDocToField(key);
+}
+function setActiveField(key) {
+  document.querySelectorAll('.extract-field').forEach(el => el.classList.remove('active'));
+  const fieldEl = document.querySelector(`[data-field-key="${key}"]`);
+  if (fieldEl) fieldEl.classList.add('active');
+  document.querySelectorAll('.highlight').forEach(h => h.classList.remove('active'));
+  const docEls = document.querySelectorAll(`.highlight[data-field="${key}"]`);
+  docEls.forEach(h => h.classList.add('active'));
+}
+function scrollDocToField(key) {
+  const target = document.querySelector(`.highlight[data-field="${key}"]`);
+  if (target) {
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+function voteField(e, key, vote) {
+  e.stopPropagation();
+  const f = fieldModel.find(x => x.key === key);
+  if (!f) return;
+  f.vote = (f.vote === vote) ? null : vote;
+  renderExtract();
+  if (f.vote) toast(`${f.label}: ${vote === 'good' ? 'marked correct' : 'flagged for review'}`);
+}
+function startEditField(e, key) {
+  e.stopPropagation();
+  const f = fieldModel.find(x => x.key === key);
+  if (!f) return;
+  const fieldEl = document.querySelector(`[data-field-key="${key}"]`);
+  if (!fieldEl) return;
+  setActiveField(key);
+  scrollDocToField(key);
+  const valWrap = fieldEl.querySelector('.extract-field-value');
+  const current = f.value || '';
+  const input = document.createElement('input');
+  input.className = 'field-edit-input';
+  input.value = current;
+  valWrap.innerHTML = '';
+  valWrap.appendChild(input);
+  input.focus();
+  input.select();
+  const commit = () => {
+    f.value = input.value.trim() || null;
+    if (f.value && f.review) { f.review = false; f.confidence = 'mid'; f.source = 'Manual entry'; }
+    renderExtract();
+  };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', (ke) => {
+    if (ke.key === 'Enter') { commit(); }
+    if (ke.key === 'Escape') { renderExtract(); }
+  });
+}
+
+/* Document → panel sync: click a highlight in the doc, focus its field */
+function wireDocClicks() {
+  document.querySelectorAll('.highlight').forEach(h => {
+    h.addEventListener('click', () => {
+      const key = h.dataset.field;
+      if (!key) return;
+      setActiveField(key);
+      const panelEl = document.querySelector(`[data-field-key="${key}"]`);
+      if (panelEl) panelEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+}
+
+function reextract() {
+  toast('Re-running extraction…');
+}
+
+function confirmExtract() {
+  // User confirmed the extracted fields. Show skeleton for cp list, run match task, then auto-open the list.
+  userMsg('Confirm extracted fields');
+  lockDecisionCard('card-review', 'Extraction confirmed · 10 fields');
+  setStage('skel-cplist');
+  setCanvasTitle('Matching counterparties', '');
+  setProgress('Matching counterparty');
+
+  setTimeout(runMatchStep, 400);
+}
+
+/* ============================================================
+   Counterparty step
+============================================================ */
+const cpCandidates = [
+  { id: 'CT733865', name: 'Drax Corporate Limited', status: 'Active', country: 'India', lastContract: 'Mar 2024', match: 94, recommended: true },
+  { id: 'CT733242', name: 'Drax Corporation Ltd', status: 'Active', country: 'United Kingdom', lastContract: 'Aug 2025', match: 71 },
+  { id: 'CT701912', name: 'Drax Group plc', status: 'Archived', country: 'United Kingdom', lastContract: 'Feb 2022', match: 58 },
+  { id: 'CT700418', name: 'Drax Power Limited', status: 'Active', country: 'United Kingdom', lastContract: 'May 2024', match: 54 },
+  { id: 'CT688920', name: 'Drax Smart Generation', status: 'Active', country: 'United Kingdom', lastContract: 'Jan 2025', match: 48 },
+  { id: 'CT660103', name: 'Drax Biomass Inc.', status: 'Archived', country: 'United States', lastContract: 'Sept 2021', match: 46 },
+  { id: 'CT612889', name: 'Drax Pumped Storage', status: 'Active', country: 'United Kingdom', lastContract: 'Apr 2024', match: 44 },
+  { id: 'CT599312', name: 'Drax Renewables (UK)', status: 'Active', country: 'United Kingdom', lastContract: 'Oct 2024', match: 43 },
+  { id: 'CT578001', name: 'Drax Energy Solutions', status: 'Active', country: 'United Kingdom', lastContract: 'Jun 2025', match: 42 },
+  { id: 'CT566090', name: 'Drax Carbon Holdings', status: 'Active', country: 'United Kingdom', lastContract: 'Nov 2024', match: 41 },
+  { id: 'CT555204', name: 'Drax Trading Ltd', status: 'Active', country: 'United Kingdom', lastContract: 'Jul 2024', match: 41 },
+  { id: 'CT540118', name: 'Drax Generation Enterprise', status: 'Active', country: 'United Kingdom', lastContract: 'Dec 2023', match: 40 },
+];
+let selectedCp = 'CT733865';
+
+function runMatchStep() {
+  agentMsg(`Matching <strong>Drax Corporate Limited</strong> against existing counterparties…`);
+
+  taskCardV2('task-match', {
+    title: 'Match counterparty · running',
+    subtitle: 'Searching across name, Site ID, CMR',
+    status: 'running',
+    expanded: false,
+    steps: [
+      { text: 'Search by name', status: 'running' },
+    ]
+  });
+
+  setTimeout(() => {
+    updateTask('task-match', { updateLastStep: { status: 'done' } });
+    updateTask('task-match', { addStep: { text: 'Search by Site ID & CMR', status: 'running' } });
+  }, 800);
+
+  setTimeout(() => {
+    updateTask('task-match', { updateLastStep: { status: 'done' } });
+    updateTask('task-match', { addStep: { text: 'Score by name similarity, country & status', status: 'running' } });
+  }, 1600);
+
+  setTimeout(() => {
+    updateTask('task-match', { updateLastStep: { status: 'done', text: 'Found <strong>12 candidates</strong> · top match <strong>94%</strong>' } });
+    updateTask('task-match', {
+      status: 'success',
+      title: 'Match counterparty · complete',
+      subtitle: '12 candidates · top match Drax Corporate Limited',
+    });
+
+    // Auto-transition skeleton → real CP list
+    renderCpList();
+    setStage('cplist');
+    setCanvasTitle('Matching counterparties', '12 results');
+    setProgress('Waiting for you', 'attention');
+
+    setTimeout(() => {
+      agentMsg(`Top match is <strong>Drax Corporate Limited (CT733865)</strong> with 94% confidence — already selected on the right. Confirm it, or pick another row.`);
+
+      decisionCard({
+        id: 'card-cp',
+        title: 'Pick the matching counterparty',
+        body: `
+          <div class="cp-match selected" data-cp="CT733865" onclick="selectInlineCp(this, 'CT733865')">
+            <div class="cp-match-info">
+              <div class="cp-match-name">Drax Corporate Limited</div>
+              <div class="cp-match-id">CT733865 · Active · India · Last contract Mar 2024</div>
+            </div>
+            <span class="cp-score high">94% match</span>
+          </div>
+          <div class="cp-match high-match" data-cp="CT733242" onclick="selectInlineCp(this, 'CT733242')">
+            <div class="cp-match-info">
+              <div class="cp-match-name">Drax Corporation Ltd</div>
+              <div class="cp-match-id">CT733242 · Active · United Kingdom</div>
+            </div>
+            <span class="cp-score mid">71% match</span>
+          </div>
+          <div class="cp-match" data-cp="CT701912" onclick="selectInlineCp(this, 'CT701912')">
+            <div class="cp-match-info">
+              <div class="cp-match-name">Drax Group plc</div>
+              <div class="cp-match-id">CT701912 · Archived · United Kingdom</div>
+            </div>
+            <span class="cp-score low">58% match</span>
+          </div>
+          <div class="card-actions" style="margin-top:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="confirmCpFromCard()">Confirm <span id="cpConfirmId" style="font-family:var(--font-mono); margin-left:4px;">CT733865</span></button>
+            <button class="btn btn-sm" onclick="expandCpList()">See all 12 →</button>
+          </div>
+        `
+      });
+    }, 300);
+  }, 2500);
+}
+
+function selectInlineCp(el, id) {
+  selectedCp = id;
+  document.querySelectorAll('.cp-match').forEach(m => m.classList.remove('selected'));
+  el.classList.add('selected');
+  const lbl = document.getElementById('cpConfirmId');
+  if (lbl) lbl.textContent = id;
+}
+
+window.expandCpList = function expandCpList() {
+  renderCpList();
+  setStage('cplist', { fromCanvasExpand: true });
+  setCanvasTitle('Matching counterparties', '12 results');
+  setProgress('Waiting for you', 'attention');
+};
+
+function renderCpList() {
+  const body = document.getElementById('cpTableBody');
+  body.innerHTML = cpCandidates.map(cp => {
+    const rowCls = [
+      cp.recommended ? 'recommended' : '',
+      selectedCp === cp.id ? 'selected' : ''
+    ].filter(Boolean).join(' ');
+    const scoreCls = cp.match >= 80 ? 'high' : cp.match >= 60 ? 'mid' : 'low';
+    const rec = cp.recommended ? '<span class="recommended-pill">TOP</span>' : '';
+    return `
+      <tr class="list-row ${rowCls}" onclick="selectListCp('${cp.id}')">
+        <td><input type="radio" name="cp" ${selectedCp === cp.id ? 'checked' : ''}></td>
+        <td><span class="list-cell-id">${cp.id}</span></td>
+        <td><span class="list-cell-name">${cp.name} ${rec}</span></td>
+        <td><span class="status-dot ${cp.status === 'Archived' ? 'archived' : ''}">${cp.status}</span></td>
+        <td>${cp.country}</td>
+        <td>${cp.lastContract}</td>
+        <td><span class="cp-score ${scoreCls}">${cp.match}%</span></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function selectListCp(id) {
+  selectedCp = id;
+  const cp = cpCandidates.find(c => c.id === id);
+  document.getElementById('selectedCpInfo').innerHTML = `<strong>${id}</strong> — ${cp.name} selected`;
+  renderCpList();
+}
+
+function confirmCpFromList() {
+  finishMatchStep();
+}
+
+function confirmCpFromCard() {
+  finishMatchStep();
+}
+
+function finishMatchStep() {
+  const cp = cpCandidates.find(c => c.id === selectedCp);
+  userMsg(`Confirm <strong>${cp.id} — ${cp.name}</strong>`);
+  lockDecisionCard('card-cp', `Selected <strong>${cp.id}</strong> — ${cp.name}`);
+
+  updateTask('task-match', {
+    status: 'success',
+    title: `Match counterparty · ${cp.id} confirmed`,
+    subtitle: cp.name,
+  });
+
+  // Skeleton for the form, then auto-open the form
+  setStage('skel-form');
+  setCanvasTitle('Create contract', 'pre-filling fields…');
+  setProgress('Filling contract form');
+
+  setTimeout(runCreateStep, 400);
+}
+
+/* ============================================================
+   Create-contract step
+============================================================ */
+function runCreateStep() {
+  agentMsg(`Linked to <strong>CT733865</strong>. Pre-filling the contract form from the extracted data…`);
+
+  taskCardV2('task-create', {
+    title: 'Create contract · running',
+    subtitle: 'Mapping extracted fields to schema',
+    status: 'running',
+    expanded: false,
+    steps: [
+      { text: 'Map confident fields to schema', status: 'running' },
+    ]
+  });
+
+  setTimeout(() => {
+    updateTask('task-create', { updateLastStep: { status: 'done', text: 'Mapped <strong>18 of 20</strong> fields' } });
+    updateTask('task-create', { addStep: { text: 'Resolve missing fields · <code>country</code>, <code>replaces</code>', status: 'running' } });
+  }, 900);
+
+  setTimeout(() => {
+    updateTask('task-create', { updateLastStep: { status: 'done', text: 'Suggest Haryana (from counterparty profile); replaces = No (default)' } });
+    updateTask('task-create', {
+      status: 'attention',
+      title: 'Create contract · 2 fields need input',
+      subtitle: '18 of 20 auto-filled · 2 highlighted in form',
+    });
+
+    // Auto-open the form (no Expand click needed)
+    setStage('form');
+    setCanvasTitle('Create contract', '18 of 20 pre-filled');
+    setProgress('Waiting for you', 'attention');
+
+    setTimeout(() => {
+      agentMsg(`Form is ready on the right — <strong>18 of 20 fields auto-filled</strong>. The 2 highlighted in amber need your input. Hit <em>Create contract</em> when ready.`);
+
+      decisionCard({
+        id: 'card-form',
+        title: 'Fill the last fields',
+        body: `
+          <div style="margin-bottom:14px;">
+            <div style="font-size:12px; font-weight:600; color:var(--neutral-700); margin-bottom:6px;">Country of address for the counterparty</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;" data-question="country">
+              <button class="cp-match selected" style="padding:6px 14px; flex:none; cursor:pointer; margin:0;" onclick="pickFormOption(this)">Haryana</button>
+              <button class="cp-match" style="padding:6px 14px; flex:none; cursor:pointer; margin:0;" onclick="pickFormOption(this)">Odisha</button>
+              <button class="cp-match" style="padding:6px 14px; flex:none; cursor:pointer; margin:0; color:var(--neutral-500);" onclick="toast('Opening address manager')">+ Add address</button>
+            </div>
+          </div>
+          <div style="margin-bottom:14px;">
+            <div style="font-size:12px; font-weight:600; color:var(--neutral-700); margin-bottom:6px;">Does this replace an existing Relationship Agreement?</div>
+            <div style="display:flex; gap:6px;" data-question="replaces">
+              <button class="cp-match" style="padding:6px 20px; flex:none; cursor:pointer; margin:0;" onclick="pickFormOption(this)">Yes</button>
+              <button class="cp-match selected" style="padding:6px 20px; flex:none; cursor:pointer; margin:0;" onclick="pickFormOption(this)">No</button>
+            </div>
+          </div>
+
+          <div class="dd-field">
+            <div class="dd-field-label">Lead Business Unit</div>
+            <button type="button" class="dd-trigger" id="dd-bu-trigger" onclick="ddToggleSingle('bu')">
+              <span class="dd-value placeholder" id="dd-bu-value">Select a business unit…</span>
+              <svg class="dd-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="dd-menu hidden" id="dd-bu-menu">
+              ${['Cloud Services','Consulting','Hardware','Software Licensing','Global Financing'].map(o => `<div class="dd-option" onclick="ddSelectSingle('bu', this, '${o}')"><span class="dd-option-check"></span><span>${o}</span></div>`).join('')}
+            </div>
+          </div>
+
+          <div class="dd-field">
+            <div class="dd-field-label">Applicable compliance frameworks</div>
+            <button type="button" class="dd-trigger" id="dd-cf-trigger" onclick="ddToggleMulti('cf')">
+              <div class="dd-chips" id="dd-cf-chips"><span class="dd-value placeholder">Pick one or more…</span></div>
+              <svg class="dd-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="dd-menu hidden" id="dd-cf-menu">
+              ${['GDPR','HIPAA','SOX','ISO 27001','PCI DSS','CCPA'].map(o => `<div class="dd-option" data-value="${o}" onclick="ddToggleMultiOption('cf', this, '${o}')"><span class="dd-option-check"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><span>${o}</span></div>`).join('')}
+            </div>
+          </div>
+
+          <div class="card-actions" style="display:flex; gap:8px; align-items:center; padding-top:10px; border-top:1px solid var(--border); flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="finalizeContract()">Create contract</button>
+            <button class="btn btn-sm" onclick="expandFullForm()">Review all 20 fields →</button>
+          </div>
+        `
+      });
+    }, 300);
+  }, 2000);
+}
+
+/* Dropdown widgets used inside chat decision card */
+function ddToggleSingle(key) {
+  const m = document.getElementById('dd-' + key + '-menu');
+  const t = document.getElementById('dd-' + key + '-trigger');
+  if (!m || !t) return;
+  const opening = m.classList.contains('hidden');
+  // Close any other open menus
+  document.querySelectorAll('.dd-menu').forEach(x => x.classList.add('hidden'));
+  document.querySelectorAll('.dd-trigger.open').forEach(x => x.classList.remove('open'));
+  if (opening) { m.classList.remove('hidden'); t.classList.add('open'); }
+}
+function ddSelectSingle(key, optionEl, value) {
+  const valEl = document.getElementById('dd-' + key + '-value');
+  valEl.textContent = value;
+  valEl.classList.remove('placeholder');
+  optionEl.parentElement.querySelectorAll('.dd-option').forEach(o => o.classList.remove('selected'));
+  optionEl.classList.add('selected');
+  ddToggleSingle(key);
+}
+function ddToggleMulti(key) {
+  const m = document.getElementById('dd-' + key + '-menu');
+  const t = document.getElementById('dd-' + key + '-trigger');
+  if (!m || !t) return;
+  const opening = m.classList.contains('hidden');
+  document.querySelectorAll('.dd-menu').forEach(x => x.classList.add('hidden'));
+  document.querySelectorAll('.dd-trigger.open').forEach(x => x.classList.remove('open'));
+  if (opening) { m.classList.remove('hidden'); t.classList.add('open'); }
+}
+function ddToggleMultiOption(key, optionEl, value) {
+  optionEl.classList.toggle('selected');
+  // Rebuild chips display from selected options
+  const chips = document.getElementById('dd-' + key + '-chips');
+  const menu = document.getElementById('dd-' + key + '-menu');
+  const selected = Array.from(menu.querySelectorAll('.dd-option.selected')).map(el => el.dataset.value);
+  if (selected.length === 0) {
+    chips.innerHTML = '<span class="dd-value placeholder">Pick one or more…</span>';
+  } else {
+    chips.innerHTML = selected.map(v => `<span class="dd-chip" onclick="event.stopPropagation();">${v}<span class="dd-chip-x" onclick="event.stopPropagation(); ddRemoveChip('${key}','${v}')">×</span></span>`).join('');
+  }
+  // keep menu open for multi-select
+}
+function ddRemoveChip(key, value) {
+  const menu = document.getElementById('dd-' + key + '-menu');
+  const opt = menu.querySelector(`.dd-option[data-value="${value}"]`);
+  if (opt) opt.classList.remove('selected');
+  const chips = document.getElementById('dd-' + key + '-chips');
+  const remaining = Array.from(menu.querySelectorAll('.dd-option.selected')).map(el => el.dataset.value);
+  if (remaining.length === 0) {
+    chips.innerHTML = '<span class="dd-value placeholder">Pick one or more…</span>';
+  } else {
+    chips.innerHTML = remaining.map(v => `<span class="dd-chip" onclick="event.stopPropagation();">${v}<span class="dd-chip-x" onclick="event.stopPropagation(); ddRemoveChip('${key}','${v}')">×</span></span>`).join('');
+  }
+}
+// Close any open dropdowns when clicking outside
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.dd-field')) {
+    document.querySelectorAll('.dd-menu').forEach(x => x.classList.add('hidden'));
+    document.querySelectorAll('.dd-trigger.open').forEach(x => x.classList.remove('open'));
+  }
+});
+
+function pickFormOption(el) {
+  const group = el.closest('[data-question]');
+  if (!group) return;
+  group.querySelectorAll('.cp-match').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+window.expandFullForm = function expandFullForm() {
+  setStage('form');
+  setCanvasTitle('Create contract', '18 of 20 pre-filled');
+  setProgress('Waiting for you', 'attention');
+};
+
+function submitFullForm() {
+  finalizeContract();
+}
+
+function finalizeContract() {
+  userMsg('Create contract');
+  lockDecisionCard('card-form', 'Country = <strong>Haryana</strong> · Replaces existing = <strong>No</strong>');
+
+  updateTask('task-create', {
+    status: 'running',
+    title: 'Create contract · submitting',
+    subtitle: 'Validating & creating record',
+    addStep: { text: 'Validate against schema', status: 'running' }
+  });
+
+  // Brief skeleton transition
+  setStage('skel-form');
+  setCanvasTitle('Creating contract…', '');
+  setProgress('Creating contract');
+
+  setTimeout(() => {
+    updateTask('task-create', { updateLastStep: { status: 'done' } });
+    updateTask('task-create', { addStep: { text: 'Create record <code>CO17058</code>', status: 'running' } });
+  }, 700);
+  setTimeout(() => {
+    updateTask('task-create', { updateLastStep: { status: 'done' } });
+    updateTask('task-create', { addStep: { text: 'Attach source document', status: 'running' } });
+  }, 1300);
+  setTimeout(() => {
+    updateTask('task-create', { updateLastStep: { status: 'done' } });
+    updateTask('task-create', { addStep: { text: 'Trigger AI extraction for downstream review', status: 'done' } });
+    updateTask('task-create', {
+      status: 'success',
+      title: 'Contract created · CO17058',
+      subtitle: 'Document attached · extraction running',
+    });
+    setProgress('Done', 'done');
+    setStage('done');
+    setCanvasTitle('Contract CO17058 created', 'In Extraction/Review');
+
+    agentMsg(`✅ <strong>Contract CO17058 created</strong> and document attached. AI extraction is now running for downstream review.<br><br>What's next?`);
+    const followups = document.createElement('div');
+    followups.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;';
+    followups.innerHTML = `
+      <button class="ctx-chip" style="cursor:pointer; border:1px solid var(--border-strong);" onclick="toast('Opening AR reviewer assignment')">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 00-8 0v2M12 11a4 4 0 110-8 4 4 0 010 8z"/></svg>
+        Initiate AR manual review
+      </button>
+      <button class="ctx-chip" style="cursor:pointer; border:1px solid var(--border-strong);" onclick="restartFlow()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+        Upload another contract
+      </button>
+      <button class="ctx-chip" style="cursor:pointer; border:1px solid var(--border-strong);" onclick="toast('Checking for duplicates')">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        Check for duplicates
+      </button>
+      <button class="ctx-chip" style="cursor:pointer; border:1px solid var(--border-strong);" onclick="toast('Summarizing contract')">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+        Summarize for me
+      </button>
+    `;
+    const lastMsgEl = chatBody.querySelector('.msg:last-child .msg-agent-content');
+    if (lastMsgEl) lastMsgEl.appendChild(followups);
+    chatBody.scrollTop = chatBody.scrollHeight;
+  }, 2200);
+}
+
+function restartFlow() { location.reload(); }
+
+/* ============================================================
+   Composer (file attach + send)
+============================================================ */
+const attachBtn = document.getElementById('attachBtn');
+const fileInput = document.getElementById('fileInput');
+const composerAttachments = document.getElementById('composerAttachments');
+const ta = document.getElementById('chatInput');
+const sendBtn = document.getElementById('sendBtn');
+
+let stagedAttachment = null;
+
+attachBtn.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', (e) => {
+  if (e.target.files.length) attachFile(e.target.files[0]);
+});
+
+function attachFile(file) {
+  // For demo, use a fixed name matching the screenshots
+  stagedAttachment = {
+    name: 'IBM_Master_Services_Agreement_signed.pdf',
+    pages: '5 pages',
+    size: '1.4 MB'
+  };
+  renderAttachments();
+}
+function renderAttachments() {
+  composerAttachments.innerHTML = stagedAttachment ? `
+    <div class="composer-attachment-v2">
+      <div class="pdf-icon-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+      </div>
+      <div class="att-info">
+        <div class="att-name">${stagedAttachment.name}</div>
+        <div class="att-meta">${stagedAttachment.pages || ''}${stagedAttachment.pages && stagedAttachment.size ? ' · ' : ''}${stagedAttachment.size || ''}</div>
+      </div>
+      <button class="att-x" onclick="removeAttachment()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>` : '';
+}
+window.removeAttachment = function() {
+  stagedAttachment = null;
+  renderAttachments();
+};
+
+ta.addEventListener('input', () => {
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(120, ta.scrollHeight) + 'px';
+});
+ta.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    handleSend();
+  }
+});
+sendBtn.addEventListener('click', handleSend);
+
+function handleSend() {
+  const text = ta.value.trim();
+  if (!text && !stagedAttachment) return;
+
+  // First send with attachment = kick off the flow
+  if (stagedAttachment && lastStage === 'empty' && !document.getElementById('task-extract')) {
+    userMsg(text || 'Upload signed IBM CRA or Master Agreement', stagedAttachment);
+    stagedAttachment = null;
+    renderAttachments();
+    ta.value = '';
+    ta.style.height = 'auto';
+    startFlowAfterUpload();
+    return;
+  }
+
+  // Otherwise just echo
+  userMsg(text, stagedAttachment);
+  stagedAttachment = null; renderAttachments();
+  ta.value = ''; ta.style.height = 'auto';
+  setTimeout(() => agentMsg(`I'll take a look at that.`), 500);
+}
+
+/* ============================================================
+   Initial flow — skeleton in canvas + auto-transition (no Expand buttons)
+============================================================ */
+function startFlowAfterUpload() {
+  // 1. Canvas immediately shows the skeleton for the review stage
+  setStage('skel-review');
+  setCanvasTitle('CO824714_PSA_IBM_CRA — Drax Corporate', '1.4 MB · 5 pages');
+  setProgress('Reading document');
+
+  // 2. Agent posts an acknowledgement message + running task card
+  agentMsg(`On it. I'm reading the document and extracting the fields — the canvas will populate when I'm done.`);
+
+  const taskEl = taskCardV2('task-extract', {
+    title: 'Read document · running',
+    subtitle: 'OCR & field extraction',
+    status: 'running',
+    expanded: false,
+    steps: [
+      { text: 'OCR — 5 pages', status: 'running' },
+    ]
+  });
+
+  // 3. Sub-steps complete one-by-one
+  setTimeout(() => {
+    updateTask('task-extract', { updateLastStep: { status: 'done' } });
+    updateTask('task-extract', { addStep: { text: 'Parse DocuSign envelope', status: 'running' } });
+  }, 900);
+
+  setTimeout(() => {
+    updateTask('task-extract', { updateLastStep: { status: 'done' } });
+    updateTask('task-extract', { addStep: { text: 'Identify agreement type · <strong>Master Services Agreement</strong>', status: 'running' } });
+  }, 1700);
+
+  setTimeout(() => {
+    updateTask('task-extract', { updateLastStep: { status: 'done' } });
+    updateTask('task-extract', { addStep: { text: 'Extract 10 candidate fields', status: 'running' } });
+  }, 2500);
+
+  setTimeout(() => {
+    updateTask('task-extract', { updateLastStep: { status: 'done' } });
+    updateTask('task-extract', {
+      status: 'success',
+      title: 'Read document · complete',
+      subtitle: '10 fields extracted',
+    });
+
+    // 4. Auto-transition canvas from skeleton → real review (no click)
+    openReviewCanvas();
+
+    // 5. Agent follow-up message — points the user to the canvas
+    setTimeout(() => {
+      agentMsg(`Done — extracted <strong>10 fields</strong>. <strong>2 need your attention</strong> (highlighted in the panel). Click any field to jump to its source in the document, or hit <em>Confirm & continue</em> when you're ready.`);
+
+      decisionCard({
+        id: 'card-review',
+        title: 'Review extracted fields',
+        body: `
+          <div style="font-size:12.5px; color:var(--neutral-700); margin-bottom: 10px;">
+            10 fields extracted from the contract. Click a field on the right panel to jump to its source in the document — you can <strong>edit</strong>, <strong>👍</strong>, or <strong>👎</strong> each one inline.
+          </div>
+          <div class="card-actions" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="openReviewCanvas()">Open review →</button>
+            <span style="font-size:11px; color:var(--neutral-500);">2 need attention</span>
+          </div>
+        `
+      });
+    }, 300);
+  }, 3500);
+}
+
+window.openReviewCanvas = function openReviewCanvas() {
+  setStage('review');
+  setCanvasTitle('CO824714_PSA_IBM_CRA — Drax Corporate', '1.4 MB · 5 pages');
+  setProgress('Waiting for you', 'attention');
+  renderExtract();
+  wireDocClicks();
+  setTimeout(() => setActiveField('counterparty'), 200);
+};
+
+/* ============================================================
+   Boot — match Image 2 exactly: empty chat, composer staged with PDF + text
+============================================================ */
+window.addEventListener('load', () => {
+  // Pre-stage the attachment + the prompt text so the screenshot matches Image 2
+  attachFile();
+  ta.value = 'Upload signed IBM CRA or Master Agreement';
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(120, ta.scrollHeight) + 'px';
+});
+
+</script>
+</body>
+</html>
